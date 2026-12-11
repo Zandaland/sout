@@ -1,0 +1,492 @@
+<UserControl x:Class="Sout.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource AppBackgroundBrush}">
+    <UserControl.Resources>
+        <!-- Tactile Keycap Shortcut Button -->
+        <Style x:Key="KeycapButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource AppBackgroundBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
+            <Setter Property="BorderThickness" Value="1,1,1,2.5"/>
+            <Setter Property="Padding" Value="13,5"/>
+            <Setter Property="MinWidth" Value="128"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="BorderThickness" Value="1"/>
+                                <Setter TargetName="Bd" Property="Margin" Value="0,1.5,0,0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Visual Monitor Pill Position Anchor Button -->
+        <Style x:Key="PillAnchorBtn" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6"/>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="36,28,36,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Page Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <TextBlock Text="Settings" FontSize="24" FontWeight="SemiBold"/>
+            <TextBlock Text="Shortcuts, dictation, floating pill, appearance, and Windows integration."
+                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <!-- 4 Category Tabs -->
+        <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
+            <!-- Tab 1: Shortcuts & Dictation -->
+            <TabItem Header="Shortcuts &amp; Dictation">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="0,16,0,24">
+                        <!-- Keyboard Shortcuts Card -->
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,0,0,18">
+                            <StackPanel>
+                                <TextBlock Text="Keyboard shortcuts" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                                <DockPanel Margin="0,0,0,12">
+                                    <Button x:Name="DictationKeyBtn" Style="{StaticResource KeycapButton}" DockPanel.Dock="Right"
+                                            Click="CaptureDictationKey_Click"/>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Push-to-talk (hold)" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Hold to speak, release to insert" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <Button x:Name="ToggleDictationKeyBtn" Style="{StaticResource KeycapButton}" Click="CaptureToggleDictationKey_Click"/>
+                                        <Button Content="Clear" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" Padding="9,5" Click="ClearToggleDictationKey_Click"/>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Toggle dictation (hands-free)" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Press once to start speaking, press again to stop" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,12">
+                                    <Button x:Name="PasteLastKeyBtn" Style="{StaticResource KeycapButton}" DockPanel.Dock="Right"
+                                            Click="CapturePasteLastKey_Click"/>
+                                    <TextBlock Text="Paste last transcript" VerticalAlignment="Center" FontSize="13.5" FontWeight="Medium"/>
+                                </DockPanel>
+
+                                <DockPanel>
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <Button x:Name="EditModeKeyBtn" Style="{StaticResource KeycapButton}" Click="CaptureEditModeKey_Click"/>
+                                        <Button Content="Clear" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" Padding="9,5" Click="ClearEditModeKey_Click"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Edit mode (rewrite selection)" VerticalAlignment="Center" FontSize="13.5" FontWeight="Medium"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Text Insertion & Language Card -->
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                            <StackPanel>
+                                <TextBlock Text="Text insertion &amp; language" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                            BorderThickness="1" CornerRadius="7" Padding="3" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="InsertClipboardRadio" GroupName="InsertionMode" Content="Clipboard paste"
+                                                         Style="{StaticResource SegmentRadio}" Checked="InsertionModeRadio_Changed"/>
+                                            <RadioButton x:Name="InsertDirectRadio" GroupName="InsertionMode" Content="Direct typing"
+                                                         Style="{StaticResource SegmentRadio}" Checked="InsertionModeRadio_Changed"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Insertion method" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Use direct typing for terminals that ignore Ctrl+V" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <ComboBox x:Name="ClipboardDelayCombo" Width="210" DockPanel.Dock="Right" SelectionChanged="ClipboardDelayCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Keep transcript on clipboard" Tag="0"/>
+                                        <ComboBoxItem Content="Fast (250 ms)" Tag="250"/>
+                                        <ComboBoxItem Content="Balanced (450 ms)" Tag="450"/>
+                                        <ComboBoxItem Content="Slow apps (1000 ms)" Tag="1000"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Clipboard restore delay" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Restores your previous clipboard after pasting" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <ComboBox x:Name="DictationLanguageCombo" Width="210" DockPanel.Dock="Right" SelectionChanged="DictationLanguageCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Auto-detect" Tag="auto"/>
+                                        <ComboBoxItem Content="English" Tag="en"/>
+                                        <ComboBoxItem Content="Spanish" Tag="es"/>
+                                        <ComboBoxItem Content="French" Tag="fr"/>
+                                        <ComboBoxItem Content="German" Tag="de"/>
+                                        <ComboBoxItem Content="Italian" Tag="it"/>
+                                        <ComboBoxItem Content="Portuguese" Tag="pt"/>
+                                        <ComboBoxItem Content="Japanese" Tag="ja"/>
+                                        <ComboBoxItem Content="Korean" Tag="ko"/>
+                                        <ComboBoxItem Content="Chinese" Tag="zh"/>
+                                        <ComboBoxItem Content="Arabic" Tag="ar"/>
+                                        <ComboBoxItem Content="Hindi" Tag="hi"/>
+                                        <ComboBoxItem Content="Dutch" Tag="nl"/>
+                                        <ComboBoxItem Content="Polish" Tag="pl"/>
+                                        <ComboBoxItem Content="Turkish" Tag="tr"/>
+                                        <ComboBoxItem Content="Russian" Tag="ru"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Dictation language" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Also switchable anytime from the system tray menu" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <ComboBox x:Name="TranslateToCombo" Width="210" DockPanel.Dock="Right" SelectionChanged="TranslateToCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Off" Tag=""/>
+                                        <ComboBoxItem Content="English" Tag="English"/>
+                                        <ComboBoxItem Content="Spanish" Tag="Spanish"/>
+                                        <ComboBoxItem Content="French" Tag="French"/>
+                                        <ComboBoxItem Content="German" Tag="German"/>
+                                        <ComboBoxItem Content="Italian" Tag="Italian"/>
+                                        <ComboBoxItem Content="Portuguese" Tag="Portuguese"/>
+                                        <ComboBoxItem Content="Japanese" Tag="Japanese"/>
+                                        <ComboBoxItem Content="Korean" Tag="Korean"/>
+                                        <ComboBoxItem Content="Chinese" Tag="Chinese"/>
+                                        <ComboBoxItem Content="Arabic" Tag="Arabic"/>
+                                        <ComboBoxItem Content="Hindi" Tag="Hindi"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Speak-to-Translate" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Speak naturally and insert translated text via AI Polish" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <CheckBox x:Name="TrailingSpaceCheck" Content="Append a trailing space after inserted dictation" FontSize="13" Margin="0,2,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="AutoSubmitCheck" Content="Press Enter automatically after inserting text" FontSize="13"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 2: Pill & Audio -->
+            <TabItem Header="Pill &amp; Audio">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="0,16,0,24">
+                        <!-- Floating Pill Visual Picker Card -->
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,0,0,18">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,14">
+                                    <!-- Visual Desktop Monitor Mockup Picker -->
+                                    <StackPanel DockPanel.Dock="Right" HorizontalAlignment="Right">
+                                        <Border Width="168" Height="96" CornerRadius="8"
+                                                Background="{DynamicResource AppBackgroundBrush}"
+                                                BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="1.5" Padding="8">
+                                            <Grid>
+                                                <!-- Subtle taskbar hint -->
+                                                <Border Height="3" VerticalAlignment="Bottom" CornerRadius="1.5"
+                                                        Background="{DynamicResource BorderSubtleBrush}" Opacity="0.55"/>
+                                                <Button x:Name="PillPosTopCenterBtn" Style="{StaticResource PillAnchorBtn}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Top"
+                                                        Tag="TopCenter" ToolTip="Top center" Click="PillPositionBtn_Click"/>
+                                                <Button x:Name="PillPosTopRightBtn" Style="{StaticResource PillAnchorBtn}"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                        Tag="TopRight" ToolTip="Top right" Click="PillPositionBtn_Click"/>
+                                                <Button x:Name="PillPosBottomCenterBtn" Style="{StaticResource PillAnchorBtn}"
+                                                        HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,7"
+                                                        Tag="BottomCenter" ToolTip="Bottom center" Click="PillPositionBtn_Click"/>
+                                                <Button x:Name="PillPosBottomRightBtn" Style="{StaticResource PillAnchorBtn}"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,7"
+                                                        Tag="BottomRight" ToolTip="Bottom right" Click="PillPositionBtn_Click"/>
+                                            </Grid>
+                                        </Border>
+                                        <TextBlock x:Name="PillPositionCaption" Text="Bottom center" FontSize="11.5"
+                                                   Foreground="{DynamicResource TextMutedBrush}" HorizontalAlignment="Center" Margin="0,5,0,0"/>
+                                    </StackPanel>
+
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,20,0">
+                                        <TextBlock Text="Floating pill position" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Click an anchor on the screen preview to choose where the live dictation pill appears."
+                                                   FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <CheckBox x:Name="LivePreviewCheck" Content="Show live transcription preview near the pill" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="FollowActiveMonitorCheck" Content="Follow active monitor (anchor pill to the screen with your cursor)" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="HideIdleCheck" Content="Hide floating pill when idle" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+
+                                <DockPanel>
+                                    <Button Content="Test sound" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right"
+                                            Padding="12,5" Click="TestSound_Click"/>
+                                    <CheckBox x:Name="SoundFeedbackCheck" Content="Play sound feedback on completion or error" FontSize="13"
+                                              VerticalAlignment="Center" Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Audio & Memory Card -->
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                            <StackPanel>
+                                <TextBlock Text="Audio &amp; model memory" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                            BorderThickness="1" CornerRadius="7" Padding="3" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="VadLowRadio" GroupName="VadSensitivity" Content="Low"
+                                                         Style="{StaticResource SegmentRadio}" Checked="VadRadio_Changed"/>
+                                            <RadioButton x:Name="VadBalancedRadio" GroupName="VadSensitivity" Content="Balanced"
+                                                         Style="{StaticResource SegmentRadio}" Checked="VadRadio_Changed"/>
+                                            <RadioButton x:Name="VadHighRadio" GroupName="VadSensitivity" Content="High"
+                                                         Style="{StaticResource SegmentRadio}" Checked="VadRadio_Changed"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Voice detection sensitivity" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Silero VAD threshold for speech vs background noise" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <ComboBox x:Name="UnloadModelCombo" Width="185" DockPanel.Dock="Right" SelectionChanged="UnloadModelCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Never"/>
+                                        <ComboBoxItem Content="Immediately"/>
+                                        <ComboBoxItem Content="After 2 minutes"/>
+                                        <ComboBoxItem Content="After 5 minutes"/>
+                                        <ComboBoxItem Content="After 15 minutes"/>
+                                        <ComboBoxItem Content="After 1 hour"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Unload model" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Frees GPU/RAM when idle and reloads automatically when you speak" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <ComboBox x:Name="AutoDuckCombo" Width="185" DockPanel.Dock="Right" SelectionChanged="AutoDuckCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Off" Tag="-1"/>
+                                        <ComboBoxItem Content="Mute (0%)" Tag="0"/>
+                                        <ComboBoxItem Content="Lower to 15%" Tag="15"/>
+                                        <ComboBoxItem Content="Lower to 30%" Tag="30"/>
+                                        <ComboBoxItem Content="Lower to 50%" Tag="50"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Auto-duck system audio" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Lowers Spotify, YouTube, and other apps while you dictate" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <CheckBox x:Name="PreRollCheck" FontSize="13" Margin="0,0,0,4"
+                                          Content="300 ms audio pre-roll buffer (instant start, never clips first syllable)"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <TextBlock Text="Keeps the microphone warm in memory. Leave off if using a Bluetooth headset so stereo playback stays in high-quality A2DP mode."
+                                           FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="46,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 3: Appearance -->
+            <TabItem Header="Appearance">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="0,16,0,24">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,16">
+                                    <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                            BorderThickness="1" CornerRadius="7" Padding="3" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="ThemeSystemRadio" GroupName="ThemeMode" Content="System"
+                                                         Style="{StaticResource SegmentRadio}" Checked="ThemeRadio_Changed"/>
+                                            <RadioButton x:Name="ThemeLightRadio" GroupName="ThemeMode" Content="Light"
+                                                         Style="{StaticResource SegmentRadio}" Checked="ThemeRadio_Changed"/>
+                                            <RadioButton x:Name="ThemeDarkRadio" GroupName="ThemeMode" Content="Dark"
+                                                         Style="{StaticResource SegmentRadio}" Checked="ThemeRadio_Changed"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Theme" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Carbon dark, paper light, or follow Windows" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DockPanel Margin="0,0,0,16">
+                                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <Button x:Name="SwatchVermilion" Width="26" Height="26" Margin="0,0,8,0" Click="AccentSwatch_Click" Tag="Vermilion" ToolTip="Signal Vermilion" Cursor="Hand">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border CornerRadius="13" Padding="2" BorderThickness="1.8" BorderBrush="{TemplateBinding BorderBrush}">
+                                                        <Ellipse Fill="#E54D2E"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                        <Button x:Name="SwatchCobalt" Width="26" Height="26" Margin="0,0,8,0" Click="AccentSwatch_Click" Tag="Cobalt" ToolTip="Cobalt" Cursor="Hand">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border CornerRadius="13" Padding="2" BorderThickness="1.8" BorderBrush="{TemplateBinding BorderBrush}">
+                                                        <Ellipse Fill="#2563EB"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                        <Button x:Name="SwatchForest" Width="26" Height="26" Margin="0,0,8,0" Click="AccentSwatch_Click" Tag="Forest" ToolTip="Forest" Cursor="Hand">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border CornerRadius="13" Padding="2" BorderThickness="1.8" BorderBrush="{TemplateBinding BorderBrush}">
+                                                        <Ellipse Fill="#15803D"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                        <Button x:Name="SwatchOchre" Width="26" Height="26" Margin="0,0,8,0" Click="AccentSwatch_Click" Tag="Ochre" ToolTip="Ochre" Cursor="Hand">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border CornerRadius="13" Padding="2" BorderThickness="1.8" BorderBrush="{TemplateBinding BorderBrush}">
+                                                        <Ellipse Fill="#D97706"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                        <Button x:Name="SwatchGraphite" Width="26" Height="26" Click="AccentSwatch_Click" Tag="Graphite" ToolTip="Graphite" Cursor="Hand">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border CornerRadius="13" Padding="2" BorderThickness="1.8" BorderBrush="{TemplateBinding BorderBrush}">
+                                                        <Ellipse Fill="#71717A"/>
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Accent color" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Primary controls, active indicators, and live waveform" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <CheckBox x:Name="WindowsMicaCheck" Content="Windows 11 Mica backdrop and rounded window chrome" FontSize="13"
+                                          Checked="MicaToggleChanged" Unchecked="MicaToggleChanged"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 4: System & Updates -->
+            <TabItem Header="System &amp; Updates">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="0,16,0,24">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,0,0,18">
+                            <StackPanel>
+                                <TextBlock Text="Windows integration" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                                <CheckBox x:Name="LaunchAtLoginCheck" Content="Start Sout automatically when signing into Windows" FontSize="13" Margin="0,0,0,10"
+                                          Checked="LaunchAtLoginChanged" Unchecked="LaunchAtLoginChanged"/>
+                                <CheckBox x:Name="StartMinimizedCheck" Content="Start minimized in the system tray" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="MinimizeOnCloseCheck" Content="Keep Sout running in the tray when closing this window" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="CliAccessCheck" Content="Allow sout-cli command-line access" FontSize="13" Margin="0,0,0,16"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+
+                                <WrapPanel Orientation="Horizontal">
+                                    <Button Content="Open data folder" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="OpenDataFolder_Click"/>
+                                    <Button Content="Open log file" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="OpenLogFile_Click"/>
+                                    <Button Content="Export Diagnostics ZIP" Style="{StaticResource SecondaryButton}" Margin="0,0,8,6" Click="ExportDiagnostics_Click"/>
+                                    <Button Content="Show onboarding" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="ShowOnboarding_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Updates" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                                <Border x:Name="UpdateBanner" Visibility="Collapsed" Background="{DynamicResource AccentSoftBrush}"
+                                        BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12">
+                                    <DockPanel>
+                                        <Button x:Name="DownloadUpdateBtn" Content="Install update" Style="{StaticResource PrimaryButton}"
+                                                DockPanel.Dock="Right" Padding="12,5" Click="DownloadUpdate_Click"/>
+                                        <TextBlock x:Name="UpdateBannerText" VerticalAlignment="Center" FontSize="13" FontWeight="Medium" TextWrapping="Wrap"/>
+                                    </DockPanel>
+                                </Border>
+
+                                <CheckBox x:Name="AutoUpdateCheck" Content="Check for updates automatically on startup" FontSize="13" Margin="0,0,0,12"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+
+                                <DockPanel Margin="0,0,0,8">
+                                    <Button x:Name="CheckUpdatesBtn" Content="Check now" Style="{StaticResource SecondaryButton}"
+                                            DockPanel.Dock="Right" Margin="10,0,0,0" Click="CheckUpdates_Click"/>
+                                    <TextBox x:Name="UpdateRepoBox" Padding="9,6" FontSize="13" LostFocus="UpdateRepoBox_LostFocus"
+                                             Tag="owner/repo (e.g. Zandaland/sout)"
+                                             ToolTip="GitHub repository slug (owner/repo) for Releases checks"/>
+                                </DockPanel>
+                                <TextBlock x:Name="UpdateStatusText" Text="Enter a GitHub owner/repo above to enable release checks."
+                                           FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock x:Name="VersionFooterText" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </Grid>
+</UserControl>

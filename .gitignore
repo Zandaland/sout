@@ -1,0 +1,31 @@
+# Build & publish outputs
+bin/
+obj/
+artifacts/
+dist/
+publish/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Test & coverage outputs
+TestResults/
+*.trx
+coverage/
+
+# OS & local artifacts
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+
+# Local scratch planning HTML files
+roadmap.html
+performance-plan.html
+ui-ux-plan.html
+sout-master-plan.html

@@ -1,0 +1,77 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.1.0-beta)"
+        required: true
+        default: "0.1.0-beta"
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine Version
+        id: ver
+        shell: pwsh
+        run: |
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $v = "${{ inputs.version }}"
+          } else {
+            $v = "${{ github.ref_name }}".TrimStart('v')
+          }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+          echo "tag=v$v" >> $env:GITHUB_OUTPUT
+          $isPre = $v.Contains("-")
+          echo "prerelease=$($isPre.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Run Tests
+        run: dotnet test Sout.sln -c Release --verbosity normal
+
+      - name: Decode Optional Code Signing Certificate
+        if: ${{ secrets.WINDOWS_SIGN_CERT_BASE64 != '' }}
+        shell: pwsh
+        run: |
+          $certPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String("${{ secrets.WINDOWS_SIGN_CERT_BASE64 }}"))
+          echo "WINDOWS_SIGN_CERT_PATH=$certPath" >> $env:GITHUB_ENV
+
+      - name: Build Installer, Portable ZIP, and SHA-256 Checksums
+        shell: pwsh
+        env:
+          WINDOWS_SIGN_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGN_CERT_PASSWORD }}
+        run: |
+          .\packaging\build-installer.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Cleanup Signing Certificate
+        if: always() && env.WINDOWS_SIGN_CERT_PATH != ''
+        shell: pwsh
+        run: Remove-Item -Force $env:WINDOWS_SIGN_CERT_PATH -ErrorAction SilentlyContinue
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Sout ${{ steps.ver.outputs.tag }}
+          prerelease: ${{ steps.ver.outputs.prerelease }}
+          generate_release_notes: true
+          files: |
+            artifacts/release/Sout-Setup-*.exe
+            artifacts/release/Sout-*-win-x64-portable.zip
+            artifacts/release/checksums.txt
