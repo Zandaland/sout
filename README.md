@@ -1,84 +1,178 @@
-# Sout for Windows
+<div align="center">
 
-**Private, local-first voice dictation and meeting transcription for Windows 10 & 11.**
+<img src="src/Sout.App/Assets/icon.png" alt="Sout" width="120" />
 
-Sout runs speech recognition locally on your PC using `sherpa-onnx` (CUDA / DirectML / CPU) and `Silero VAD v5`—no audio leaves your machine unless you explicitly configure an external **AI Polish** provider.
+# Sout
 
-> **Status: `v0.1.0-beta`** — Early open-source beta release. Feedback, bug reports, and PRs are welcome!
+**Private, local-first voice dictation and meeting transcription for Windows.**
 
----
+Hold a key. Speak. It types — right into whatever app you're in.
 
-## Highlights
+[**Download**](https://github.com/Zandaland/sout/releases/latest) · [**Report a bug**](https://github.com/Zandaland/sout/issues/new) · [**Changelog**](CHANGELOG.md) · [**License**](LICENSE)
 
-- **100% Local Speech Recognition**: Download, switch, and manage curated local models right from the app—including **Parakeet TDT 0.6B v3** (default), **SenseVoice**, **Moonshine**, and **Whisper** (Tiny through Large v3 Turbo), with automatic GPU acceleration (CUDA / DirectML) and CPU fallback.
-- **Global Windows Shortcuts (`WH_KEYBOARD_LL`)**:
-  - **Hold-to-Talk** (default: `Right Alt`) — hold, speak, release to insert at the cursor in any app (including Windows Terminal, PowerShell, VS Code, browsers, and Office).
-  - **Double-Tap Hands-Free** — double-tap to lock recording, tap once to stop.
-  - **Edit Mode** — select text anywhere, hold your Edit Mode shortcut, and speak a rewrite instruction.
-  - **Paste Last Transcript** (`Ctrl + Alt + V`) & **Esc** to cancel silently.
-- **Voice Commands & Hallucination Filtering**: Spoken punctuation (`comma`, `period`, `new line`, `press enter`), standalone commands (`scratch that`, `select all`, `delete that`), automatic Whisper hallucination filtering, and optional filler-word removal.
-- **AI Polish & Vocabulary**: Optional post-processing using **Local Gemma** (via `llama-server.exe`) or any OpenAI-compatible API (keys encrypted with Windows DPAPI), per-app prompts, custom vocabulary, offline pronunciation dictionary, voice snippets, and auto-learning from your edits.
-- **Dual-Track Meetings**: Records your microphone (**You**) + **WASAPI Loopback** system/call audio (**Them**) with live streaming transcription, lightweight speaker diarization, speaker renaming, built-in summary templates (General, 1:1, Stand-up, Interview), external audio/video file import, and Markdown export.
-- **Windows 11 Native Polish**: Mica backdrop, live OS Dark/Light theme sync, frame-rate independent draggable Floating Pill with edge snapping, idle click-through, fullscreen game/presentation auto-hide, dynamic system tray status badges, virtualized transcript history, and one-click SHA-256 verified updates.
-- **Scriptable CLI (`sout-cli`)**: Control Sout over a local Named Pipe (`sout-cli app status`, `sout-cli dictate start|stop`, `sout-cli meeting start|stop`, `sout-cli history list`, etc.) with auto-launch and `--json` output.
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Status](https://img.shields.io/badge/status-beta-orange.svg)](https://github.com/Zandaland/sout/releases)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6.svg)](#requirements)
+[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4.svg)](https://dotnet.microsoft.com/)
+[![Local](https://img.shields.io/badge/speech-100%25%20local-2ea44f.svg)](#privacy)
+
+</div>
 
 ---
 
-## Download (`v0.1.0-beta`)
+Sout is a native Windows dictation app. Speech recognition runs **on your machine** with [`sherpa-onnx`](https://github.com/k2-fsa/sherpa-onnx) and **Silero VAD v5** — audio never leaves your PC unless you deliberately plug in a cloud **AI Polish** provider.
 
-Grab the latest build from **GitHub Releases**:
+No accounts. No subscriptions. No per-word billing. Just a fast, quiet tool that lives in your tray.
 
-- **`Sout-Setup-0.1.0-beta.exe`** — Standard Windows x64 installer (no admin rights required).
-- **`Sout-0.1.0-beta-win-x64-portable.zip`** — Portable self-contained build (unzip and run `Sout.exe`).
-- **`checksums.txt`** — SHA-256 hashes for verifying downloads (also checked automatically by Sout's built-in updater).
+## Features
 
-> **Windows SmartScreen note:** `v0.1.0-beta` is an unsigned open-source beta build. Windows Defender SmartScreen may show *"Windows protected your PC"* on first run—click **More info → Run anyway**, or verify the file's SHA-256 against `checksums.txt` before running.
+| | |
+| --- | --- |
+| 🎙️ **Hold-to-talk anywhere** | Hold `Right Alt`, speak, release — the text lands at your cursor in any app: browsers, VS Code, Slack, Office, even Windows Terminal and PowerShell. |
+| 🧠 **Local models, your choice** | Parakeet TDT 0.6B v3 (default), SenseVoice, Moonshine, and the Whisper family. Download and switch inside the app. |
+| ⚡ **GPU when you have one** | Automatic CUDA / DirectML detection with graceful CPU fallback and tuned thread counts. |
+| ✋ **Hands-free mode** | Double-tap the hotkey to lock recording, tap once to stop. |
+| ✏️ **Edit Mode** | Select any text, hold your Edit Mode shortcut, and speak the rewrite. No copying and pasting. |
+| ✨ **AI Polish** *(optional)* | Clean up filler words and fix punctuation with local Gemma or any OpenAI-compatible API. Keys are encrypted with Windows DPAPI. |
+| 📚 **Vocabulary that learns** | Custom terms, an offline pronunciation dictionary, voice snippets, and automatic learning from the edits you make. |
+| 🗣️ **Voice commands** | Say `comma`, `period`, `new line`, `press enter`, `scratch that`, `select all`. |
+| 👥 **Meetings** | Dual-track recording — your mic (**You**) plus system/call audio via WASAPI loopback (**Them**) — with live transcription, speaker labels, summaries, and Markdown export. |
+| 🪟 **Windows 11 native** | Mica backdrop, live dark/light sync, a draggable floating pill, tray status badges, and fullscreen auto-hide. |
+| ⌨️ **Scriptable** | `sout-cli` drives the app over a local Named Pipe with JSON output for automation. |
 
----
+## Privacy
 
-## Build from Source
+- Audio is captured, resampled, and transcribed **entirely offline**.
+- Recordings and transcripts are stored only in your local app data folder.
+- The optional AI Polish feature is **off by default**. When enabled with a cloud provider, only the text of that single transcript is sent — never audio.
+- API keys are encrypted at rest using Windows DPAPI.
+- **Settings → Export Diagnostics ZIP** produces a shareable bundle with logs automatically redacted and your transcripts and secrets excluded.
 
-Requires **.NET 8 SDK** on Windows 10/11 (x64).
+## Requirements
+
+- **Windows 10 or Windows 11** (x64)
+- ~2 GB free disk for the app plus a speech model
+- A microphone (any WASAPI input device)
+
+The installer and portable build are **self-contained** — you do not need to install .NET.
+
+## Install
+
+### Installer (recommended)
+
+1. Download `Sout-Setup-<version>.exe` from [**Releases**](https://github.com/Zandaland/sout/releases/latest).
+2. Run it. It installs per-user to `%LOCALAPPDATA%\Programs\Sout` — **no admin rights needed**.
+3. Launch Sout and pick a speech model when prompted.
+
+### Portable
+
+Download `Sout-<version>-win-x64-portable.zip`, extract it anywhere, and run `Sout.exe`.
+
+### Verify your download
+
+Each release ships a `checksums.txt`. To verify:
 
 ```powershell
-# Build Release
-dotnet build Sout.sln -c Release
-
-# Run the test suite
-dotnet test Sout.sln -c Release
-
-# Launch Sout
-.\src\Sout.App\bin\Release\net8.0-windows\Sout.exe
-
-# Package self-contained portable ZIP + Inno Setup installer + checksums.txt
-.\packaging\build-installer.ps1 -Version 0.1.0-beta
+Get-FileHash .\Sout-Setup-0.1.0-beta.exe -Algorithm SHA256
 ```
 
-### CLI Examples
+Compare the output against the matching line in `checksums.txt`.
 
-Enable CLI access in **Settings → System & Updates**, then run:
+> **SmartScreen:** beta builds are not code-signed yet, so Windows may warn on first run. Click **More info → Run anyway**, or verify the hash above first.
+
+## First run
+
+1. **Download a model** — Parakeet TDT 0.6B v3 is a good default for English.
+2. **Test the hotkey** — click into any text field and hold `Right Alt`.
+3. **Tune it** — set your microphone, hotkeys, and appearance in **Settings**.
+
+Nothing else is required. Sout starts in the system tray and stays out of the way.
+
+## Shortcuts
+
+| Action | Default |
+| --- | --- |
+| Hold to dictate | `Right Alt` |
+| Hands-free (double-tap, then tap to stop) | `Right Alt` ×2 |
+| Cancel recording silently | `Esc` |
+| Paste last transcript | `Ctrl + Alt + V` |
+| Edit selected text | Configurable in Settings |
+| Open app sections | `Ctrl + 1..6` |
+
+All shortcuts are rebindable.
+
+## Speech models
+
+| Model | Best for | Languages |
+| --- | --- | --- |
+| **Parakeet TDT 0.6B v3** | Default. Fast, accurate English dictation | English |
+| **SenseVoice** | Multilingual, very low latency | zh, en, ja, ko, yue |
+| **Moonshine Base** | Lightweight English on slower machines | English |
+| **Whisper** (Tiny → Large v3 Turbo) | Broad language coverage and meeting audio | 90+ |
+
+Sout picks a GPU backend automatically when it detects CUDA or DirectML support, and falls back to CPU otherwise.
+
+## Command line
+
+Enable **Settings → System & Updates → Allow `sout-cli` command-line access**, then:
 
 ```powershell
 sout-cli app status
 sout-cli dictate start
 sout-cli dictate stop
 sout-cli meeting start "Weekly Sync"
+sout-cli meeting stop
 sout-cli history list --json
 ```
 
----
+`sout-cli` starts Sout in the background if it isn't running. Pass `--json` for machine-readable output.
 
-## Architecture
+## Build from source
 
-| Project | Purpose |
+```powershell
+git clone https://github.com/Zandaland/sout.git
+cd sout
+
+dotnet build Sout.sln -c Release
+dotnet test  Sout.sln -c Release
+
+# Run
+.\src\Sout.App\bin\Release\net8.0-windows\Sout.exe
+```
+
+Requires the **.NET 8 SDK** on Windows.
+
+### Package a release
+
+```powershell
+.\packaging\build-installer.ps1 -Version 0.1.0-beta
+```
+
+Produces a self-contained portable ZIP, an Inno Setup installer, and a SHA-256 `checksums.txt` under `artifacts\release\`. Inno Setup 6 is only needed for the installer.
+
+## Project layout
+
+| Path | Purpose |
 | --- | --- |
-| `src/Sout.Core` | Audio capture (WASAPI + Loopback), anti-aliased resampling, `sherpa-onnx` & GGUF ASR, Silero VAD, AI Polish pipeline, Meetings, Settings, DPAPI vault, Named Pipe JSON-RPC server, Diagnostics exporter |
-| `src/Sout.App` | Native WPF UI (Windows 11 Mica, Floating Pill, System Tray, Transcripts, Meetings, Speech Models, AI Polish, Settings) |
-| `src/Sout.CLI` | `sout-cli.exe` command-line client for automation and scripting |
-| `tests/Sout.Tests` | xUnit test suite covering dictation, resampling, VAD, diarization, CLI RPC contracts, update SHA-256 verification, and diagnostics redaction |
+| `src/Sout.App` | WPF UI — floating pill, tray, transcript history, meetings, settings |
+| `src/Sout.Core` | Audio capture and resampling, ASR, VAD, AI Polish, meetings, storage, Named Pipe RPC |
+| `src/Sout.CLI` | `sout-cli` client for scripting and automation |
+| `tests/Sout.Tests` | xUnit suite covering dictation, audio, RPC contracts, updates, and diagnostics |
+| `packaging/` | Inno Setup script and release packaging |
+| `runtimes/win-x64/native` | Bundled native inference libraries |
 
----
+## Contributing
+
+Issues and pull requests are very welcome — this is an early beta and there's plenty to improve.
+
+- Found a bug? [Open an issue](https://github.com/Zandaland/sout/issues/new).
+- Building something? Please run `dotnet test Sout.sln -c Release` before opening a PR.
+- Keep changes focused and match the existing style.
+
+## Credits
+
+Built in C# / .NET 8 with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Silero VAD](https://github.com/snakers4/silero-vad), [NAudio](https://github.com/naudio/NAudio), and [llama.cpp](https://github.com/ggml-org/llama.cpp).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE) © 2026 Sout contributors
