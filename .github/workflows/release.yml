@@ -63,7 +63,26 @@ jobs:
       - name: Cleanup Signing Certificate
         if: always() && env.WINDOWS_SIGN_CERT_PATH != ''
         shell: pwsh
-        run: Remove-Item -Force $env:WINDOWS_SIGN_CERT_PATH -ErrorAction SilentlyContinue
+        run: Remove-Item -Force $env.WINDOWS_SIGN_CERT_PATH -ErrorAction SilentlyContinue
+
+      - name: Build Release Notes from CHANGELOG
+        id: notes
+        shell: pwsh
+        run: |
+          $version = "${{ steps.ver.outputs.version }}"
+          $body = ""
+          if (Test-Path "CHANGELOG.md") {
+            $content = Get-Content "CHANGELOG.md" -Raw
+            $pattern = "(?ms)^##\s*\[?" + [regex]::Escape($version) + "\]?[^\r\n]*\r?\n(.*?)(?=^##\s|\z)"
+            $m = [regex]::Match($content, $pattern)
+            if ($m.Success) { $body = $m.Groups[1].Value.Trim() }
+          }
+          if ([string]::IsNullOrWhiteSpace($body)) {
+            $body = "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md) for details."
+          }
+          $notesPath = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          Set-Content -Path $notesPath -Value $body -Encoding utf8
+          echo "notes_path=$notesPath" >> $env:GITHUB_OUTPUT
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
@@ -71,7 +90,8 @@ jobs:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: Sout ${{ steps.ver.outputs.tag }}
           prerelease: false
-          generate_release_notes: true
+          body_path: ${{ steps.notes.outputs.notes_path }}
+          append_body: false
           files: |
             artifacts/release/Sout-Setup-*.exe
             artifacts/release/Sout-*-win-x64-portable.zip
