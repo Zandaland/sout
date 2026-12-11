@@ -17,7 +17,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="SpeechModels\model-catalog.json" />
-    <Content Include="..\..\runtimes\win-x64\native\*.dll" Condition="Exists('..\..\runtimes\win-x64\native')">
+    <Content Include="..\..\runtimes\win-x64\native\*.dll"
+             Condition="Exists('..\..\runtimes\win-x64\native') and '$(SoutBundleGgufRuntime)' != 'false'">
       <Link>runtimes\win-x64\native\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>

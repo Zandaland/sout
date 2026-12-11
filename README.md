@@ -1,7 +1,5 @@
 <div align="center">
 
-<img src="src/Sout.App/Assets/icon.png" alt="Sout" width="120" />
-
 # Sout
 
 **Private, local-first voice dictation and meeting transcription for Windows.**
@@ -50,23 +48,29 @@ No accounts. No subscriptions. No per-word billing. Just a fast, quiet tool that
 
 ## Requirements
 
-- **Windows 10 or Windows 11** (x64)
+- **Windows 10 or Windows 11** — both **x64** and **ARM64** builds are provided
 - ~2 GB free disk for the app plus a speech model
 - A microphone (any WASAPI input device)
 
 The installer and portable build are **self-contained** — you do not need to install .NET.
 
+> **ARM64 note:** Windows on ARM runs Sout natively (no emulation). The ONNX speech models — Parakeet, SenseVoice, Moonshine, Whisper — are fully supported. The GGUF/llama.cpp engine (`transcribe.dll`) is currently **x64-only**, so those extra models are hidden on ARM64.
+
 ## Install
 
 ### Installer (recommended)
 
-1. Download `Sout-Setup-<version>.exe` from [**Releases**](https://github.com/Zandaland/sout/releases/latest).
+1. Download the installer for your PC from [**Releases**](https://github.com/Zandaland/sout/releases/latest):
+   - `Sout-Setup-<version>.exe` — Intel/AMD **x64**
+   - `Sout-Setup-<version>-arm64.exe` — Windows on **ARM64** (Snapdragon X, Surface Pro X, etc.)
 2. Run it. It installs per-user to `%LOCALAPPDATA%\Programs\Sout` — **no admin rights needed**.
 3. Launch Sout and pick a speech model when prompted.
 
+> Not sure which you have? Open **Settings → System → About** and check **System type**.
+
 ### Portable
 
-Download `Sout-<version>-win-x64-portable.zip`, extract it anywhere, and run `Sout.exe`.
+Download `Sout-<version>-win-x64-portable.zip` or `Sout-<version>-win-arm64-portable.zip`, extract it anywhere, and run `Sout.exe`.
 
 ### Verify your download
 
@@ -148,7 +152,7 @@ Requires the **.NET 8 SDK** on Windows.
 .\packaging\build-installer.ps1 -Version 0.1.0-beta
 ```
 
-Produces a self-contained portable ZIP, an Inno Setup installer, and a SHA-256 `checksums.txt` under `artifacts\release\`. Inno Setup 6 is only needed for the installer.
+Produces self-contained portable ZIPs and installers for **both x64 and ARM64**, plus a SHA-256 `checksums.txt` under `artifacts\release\`. Build one architecture only with `-Runtime x64` or `-Runtime arm64`. Inno Setup 6 is only needed for the installers.
 
 ## Project layout
 

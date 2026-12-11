@@ -59,15 +59,33 @@ public sealed class TranscribeCppEngine : IDisposable
 
     private IntPtr _session;
 
+    /// <summary>
+    /// Native RID folder that matches the running process. The GGUF runtime (transcribe.dll + ggml)
+    /// is currently only bundled for x64, so ARM64 processes must never probe the x64 folder.
+    /// </summary>
+    public static string NativeRuntimeFolder => RuntimeInformation.ProcessArchitecture switch
+    {
+        Architecture.Arm64 => "win-arm64",
+        Architecture.X86 => "win-x86",
+        _ => "win-x64"
+    };
+
     public static string? FindRuntimeDll()
     {
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var candidates = new[]
+        var candidates = new List<string>
         {
-            Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native", "transcribe.dll"),
+            Path.Combine(AppContext.BaseDirectory, "runtimes", NativeRuntimeFolder, "native", "transcribe.dll"),
             Path.Combine(AppContext.BaseDirectory, "transcribe.dll"),
             Path.Combine(localAppData, "Sout", "runtime", "transcribe.dll")
         };
+
+        // Legacy layouts: only usable when the process architecture matches the payload.
+        if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
+            candidates.Add(Path.Combine(AppContext.BaseDirectory, "runtimes", "win-x64", "native", "transcribe.dll"));
+        }
+
         return candidates.FirstOrDefault(File.Exists);
     }
 
@@ -113,7 +131,7 @@ public sealed class TranscribeCppEngine : IDisposable
                 return;
 
             var dllPath = FindRuntimeDll()
-                ?? throw new FileNotFoundException("Sout's bundled transcribe.dll runtime was not found under runtimes\\win-x64\\native\\.");
+                ?? throw new FileNotFoundException($"Sout's bundled transcribe.dll runtime was not found under runtimes\\{NativeRuntimeFolder}\\native\\.");
 
             var dllDir = Path.GetDirectoryName(dllPath)!;
 

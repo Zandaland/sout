@@ -75,4 +75,5 @@ jobs:
           files: |
             artifacts/release/Sout-Setup-*.exe
             artifacts/release/Sout-*-win-x64-portable.zip
+            artifacts/release/Sout-*-win-arm64-portable.zip
             artifacts/release/checksums.txt

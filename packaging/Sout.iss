@@ -1,13 +1,31 @@
 ; Inno Setup 6 Script for Sout (Windows Local-First Voice Dictation)
 ; Build via: packaging\build-installer.ps1
+;
+; Architecture is supplied by the build script:
+;   ISCC /DMyArch=x64   (default) or /DMyArch=arm64
 
 #define MyAppName "Sout"
+
 #ifndef MyAppVersion
   #define MyAppVersion "0.1.0-beta"
 #endif
+
+#ifndef MyArch
+  #define MyArch "x64"
+#endif
+
+#ifndef PublishDir
+  #define PublishDir "..\artifacts\publish\win-x64"
+#endif
+
 #define MyAppPublisher "Sout"
 #define MyAppExeName "Sout.exe"
-#define PublishDir "..\artifacts\publish\win-x64"
+
+#if MyArch == "arm64"
+  #define MyOutputSuffix "-arm64"
+#else
+  #define MyOutputSuffix ""
+#endif
 
 [Setup]
 AppId={{8D6B2A1E-5D9F-4C2A-9B0A-7A1E6F3C4D5E}
@@ -21,15 +39,21 @@ AllowNoIcons=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 OutputDir=..\artifacts\installer
-OutputBaseFilename=Sout-Setup-{#MyAppVersion}
+OutputBaseFilename=Sout-Setup-{#MyAppVersion}{#MyOutputSuffix}
 SetupIconFile=..\src\Sout.App\Assets\Sout.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+CloseApplications=force
+
+#if MyArch == "arm64"
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-CloseApplications=force
+#endif
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

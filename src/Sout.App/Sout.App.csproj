@@ -8,7 +8,6 @@
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>Sout.App</RootNamespace>
     <AssemblyName>Sout</AssemblyName>
-    <Version>1.0.0</Version>
     <Product>Sout</Product>
     <Description>Private local-first dictation and meeting transcription for Windows</Description>
     <ApplicationIcon>Assets\Sout.ico</ApplicationIcon>
