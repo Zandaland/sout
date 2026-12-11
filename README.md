@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="src/Sout.App/Assets/icon.png" alt="Sout logo" width="112" />
+
 # Sout
 
 **Private, local-first voice dictation and meeting transcription for Windows.**
