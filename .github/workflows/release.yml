@@ -33,8 +33,6 @@ jobs:
           }
           echo "version=$v" >> $env:GITHUB_OUTPUT
           echo "tag=v$v" >> $env:GITHUB_OUTPUT
-          $isPre = $v.Contains("-")
-          echo "prerelease=$($isPre.ToString().ToLower())" >> $env:GITHUB_OUTPUT
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v4
@@ -72,7 +70,7 @@ jobs:
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
           name: Sout ${{ steps.ver.outputs.tag }}
-          prerelease: ${{ steps.ver.outputs.prerelease }}
+          prerelease: false
           generate_release_notes: true
           files: |
             artifacts/release/Sout-Setup-*.exe
