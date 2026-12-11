@@ -45,12 +45,15 @@ jobs:
         run: dotnet test Sout.sln -c Release --verbosity normal
 
       - name: Decode Optional Code Signing Certificate
-        if: ${{ secrets.WINDOWS_SIGN_CERT_BASE64 != '' }}
         shell: pwsh
+        env:
+          SIGN_CERT_B64: ${{ secrets.WINDOWS_SIGN_CERT_BASE64 }}
         run: |
-          $certPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
-          [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String("${{ secrets.WINDOWS_SIGN_CERT_BASE64 }}"))
-          echo "WINDOWS_SIGN_CERT_PATH=$certPath" >> $env:GITHUB_ENV
+          if (-not [string]::IsNullOrWhiteSpace($env:SIGN_CERT_B64)) {
+            $certPath = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+            [IO.File]::WriteAllBytes($certPath, [Convert]::FromBase64String($env:SIGN_CERT_B64))
+            echo "WINDOWS_SIGN_CERT_PATH=$certPath" >> $env:GITHUB_ENV
+          }
 
       - name: Build Installer, Portable ZIP, and SHA-256 Checksums
         shell: pwsh
