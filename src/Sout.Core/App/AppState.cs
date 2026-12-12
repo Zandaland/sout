@@ -56,7 +56,7 @@ public enum DictationDestination
 /// </summary>
 public sealed class AppState : IDisposable
 {
-    public const string AppVersion = "0.1.0-beta";
+    public const string AppVersion = "0.1.1-beta";
 
     public AppPaths Paths { get; }
     public AppLogger Logger { get; }

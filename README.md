@@ -79,7 +79,7 @@ Download `Sout-<version>-win-x64-portable.zip` or `Sout-<version>-win-arm64-port
 Each release ships a `checksums.txt`. To verify:
 
 ```powershell
-Get-FileHash .\Sout-Setup-0.1.0-beta.exe -Algorithm SHA256
+Get-FileHash .\Sout-Setup-<version>.exe -Algorithm SHA256
 ```
 
 Compare the output against the matching line in `checksums.txt`.
@@ -151,7 +151,7 @@ Requires the **.NET 8 SDK** on Windows.
 ### Package a release
 
 ```powershell
-.\packaging\build-installer.ps1 -Version 0.1.0-beta
+.\packaging\build-installer.ps1 -Version <version>
 ```
 
 Produces self-contained portable ZIPs and installers for **both x64 and ARM64**, plus a SHA-256 `checksums.txt` under `artifacts\release\`. Build one architecture only with `-Runtime x64` or `-Runtime arm64`. Inno Setup 6 is only needed for the installers.
