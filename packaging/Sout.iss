@@ -7,7 +7,7 @@
 #define MyAppName "Sout"
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.1.1-beta"
+  #define MyAppVersion "0.1.2-beta"
 #endif
 
 #ifndef MyArch
