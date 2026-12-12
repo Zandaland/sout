@@ -8,7 +8,11 @@ using System.Windows.Forms;
 
 namespace Sout.Core.Dictation;
 
-public sealed record ForegroundAppInfo(string ProcessName, string DisplayName, IntPtr WindowHandle);
+public sealed record ForegroundAppInfo(
+    string ProcessName,
+    string DisplayName,
+    IntPtr WindowHandle,
+    string? WindowTitle = null);
 
 public sealed record CaretContext(char? PreviousChar, char? NextChar, string? SurroundingText = null);
 
@@ -205,6 +209,12 @@ public sealed class Win32TextInsertionService : ITextInsertionService
     [DllImport("user32.dll")]
     private static extern IntPtr GetForegroundWindow();
 
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetWindowText(IntPtr hWnd, System.Text.StringBuilder text, int count);
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowTextLength(IntPtr hWnd);
+
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
@@ -295,6 +305,22 @@ public sealed class Win32TextInsertionService : ITextInsertionService
 
     public static int NativeInputStructSize => Marshal.SizeOf<INPUT>();
 
+    private static string? ReadWindowTitle(IntPtr hwnd)
+    {
+        try
+        {
+            int length = GetWindowTextLength(hwnd);
+            if (length <= 0) return null;
+            var sb = new System.Text.StringBuilder(length + 1);
+            int copied = GetWindowText(hwnd, sb, sb.Capacity);
+            return copied > 0 ? sb.ToString(0, copied) : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     public ForegroundAppInfo? CaptureForegroundApp()
     {
         try
@@ -312,7 +338,7 @@ public sealed class Win32TextInsertionService : ITextInsertionService
                 if (!string.IsNullOrWhiteSpace(desc)) displayName = desc.Trim();
             }
             catch { }
-            return new ForegroundAppInfo(procName, displayName, hwnd);
+            return new ForegroundAppInfo(procName, displayName, hwnd, ReadWindowTitle(hwnd));
         }
         catch
         {

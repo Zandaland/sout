@@ -113,6 +113,15 @@ public partial class SettingsView : UserControl
 
         HighlightAccentSwatch(g.AccentColor);
 
+        var privacy = g.Privacy;
+        RedactCloudCheck.IsChecked = privacy.RedactBeforeCloud;
+        RedactHistoryCheck.IsChecked = privacy.RedactInHistory;
+        RedactCardCheck.IsChecked = privacy.RedactCardNumbers;
+        RedactEmailCheck.IsChecked = privacy.RedactEmailAddresses;
+        RedactPhoneCheck.IsChecked = privacy.RedactPhoneNumbers;
+        PrivateWindowCheck.IsChecked = privacy.IncognitoInPrivateWindows;
+        RefreshIncognitoList();
+
         VersionFooterText.Text = $"Sout for Windows v{AppState.AppVersion} · Local-first speech dictation";
         _loading = false;
     }
@@ -301,6 +310,97 @@ public partial class SettingsView : UserControl
             _ => ModelUnloadTimeout.Never
         };
         _state.SaveGeneralSettings();
+    }
+
+    private void PrivacyToggleChanged(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        var p = _state.GeneralSettings.Privacy;
+        p.RedactBeforeCloud = RedactCloudCheck.IsChecked == true;
+        p.RedactInHistory = RedactHistoryCheck.IsChecked == true;
+        p.RedactCardNumbers = RedactCardCheck.IsChecked == true;
+        p.RedactEmailAddresses = RedactEmailCheck.IsChecked == true;
+        p.RedactPhoneNumbers = RedactPhoneCheck.IsChecked == true;
+        p.IncognitoInPrivateWindows = PrivateWindowCheck.IsChecked == true;
+        _state.SaveGeneralSettings();
+    }
+
+    private void AddIncognitoApp_Click(object sender, RoutedEventArgs e) => AddIncognitoApp();
+
+    private void IncognitoAppBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        AddIncognitoApp();
+        e.Handled = true;
+    }
+
+    private void AddIncognitoApp()
+    {
+        var processName = (IncognitoAppBox.Text ?? "").Trim();
+        if (processName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            processName = processName[..^4];
+        if (processName.Length == 0)
+        {
+            Toast("Enter a process name first.");
+            return;
+        }
+
+        var privacy = _state.GeneralSettings.Privacy;
+        if (privacy.IsExcludedApp(processName))
+        {
+            Toast($"{processName} is already incognito.");
+            IncognitoAppBox.Clear();
+            return;
+        }
+
+        privacy.IncognitoApps.Add(new IncognitoAppRule
+        {
+            ProcessName = processName,
+            DisplayName = DescribeProcess(processName)
+        });
+        _state.SaveGeneralSettings();
+        IncognitoAppBox.Clear();
+        RefreshIncognitoList();
+        Toast($"{processName} will no longer be saved to history.");
+    }
+
+    private void RemoveIncognitoApp_Click(object sender, RoutedEventArgs e)
+    {
+        if (IncognitoAppsList.SelectedItem is not IncognitoAppRule rule)
+        {
+            Toast("Select an app to remove.");
+            return;
+        }
+
+        _state.GeneralSettings.Privacy.IncognitoApps.RemoveAll(r => r.Id == rule.Id);
+        _state.SaveGeneralSettings();
+        RefreshIncognitoList();
+        Toast($"{rule.ProcessName} can be saved to history again.");
+    }
+
+    private void RefreshIncognitoList()
+    {
+        IncognitoAppsList.ItemsSource = null;
+        IncognitoAppsList.ItemsSource = _state.GeneralSettings.Privacy.IncognitoApps.ToArray();
+    }
+
+    private static string DescribeProcess(string processName)
+    {
+        try
+        {
+            foreach (var process in Process.GetProcessesByName(processName))
+            {
+                try
+                {
+                    var description = process.MainModule?.FileVersionInfo.FileDescription;
+                    if (!string.IsNullOrWhiteSpace(description)) return description.Trim();
+                }
+                catch { }
+                finally { process.Dispose(); }
+            }
+        }
+        catch { }
+        return processName;
     }
 
     private static void SelectComboByTag(ComboBox combo, string target, int fallbackIndex)

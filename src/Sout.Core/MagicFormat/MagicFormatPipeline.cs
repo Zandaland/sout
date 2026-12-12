@@ -14,6 +14,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Sout.Core.Dictation;
+using Sout.Core.Privacy;
 using Sout.Core.Shared;
 
 namespace Sout.Core.MagicFormat;
@@ -469,6 +470,12 @@ public sealed class MagicFormatCoordinator
     private readonly ICredentialVault _vault;
     private readonly AppLogger _logger;
 
+    /// <summary>
+    /// Supplies the redaction targets to use before text leaves for a cloud provider.
+    /// Local Gemma never applies redaction because nothing leaves the machine.
+    /// </summary>
+    public Func<RedactionTargets>? CloudRedactionTargets { get; set; }
+
     // Circuit breaker: a rejected API configuration is not retried on every dictation.
     private static readonly TimeSpan MisconfigBackoff = TimeSpan.FromMinutes(10);
     private readonly object _breakerGate = new();
@@ -596,6 +603,10 @@ public sealed class MagicFormatCoordinator
                 return new PolishOutcome(rawTranscript, false, breakerReason);
             }
 
+            var targets = GetCloudTargets(useLocal);
+            var tokenizedTranscript = SensitiveDataRedactor.Tokenize(rawTranscript, targets);
+            var transcriptForPrompt = tokenizedTranscript.Text;
+
             string basePrompt = useLocal ? settings.LocalGemmaPrompt : settings.ApiSystemPrompt;
             string systemPrompt = ComposeSystemPrompt(basePrompt, settings, foregroundProcessName, translateToLanguage, dictationLanguageHint);
             var vocab = settings.AllVocabularyTerms();
@@ -608,20 +619,30 @@ public sealed class MagicFormatCoordinator
             {
                 var trimmedCtx = surroundingContext.Trim();
                 if (trimmedCtx.Length > 200) trimmedCtx = trimmedCtx[^200..];
+                if (targets != RedactionTargets.None)
+                    trimmedCtx = SensitiveDataRedactor.Tokenize(trimmedCtx, targets).Text;
                 promptBuilder.Append("<caret_context>").Append(trimmedCtx).AppendLine("</caret_context>");
             }
-            promptBuilder.AppendLine("<transcript>").AppendLine(rawTranscript.Trim()).Append("</transcript>");
+            promptBuilder.AppendLine("<transcript>").AppendLine(transcriptForPrompt.Trim()).Append("</transcript>");
             string userPrompt = promptBuilder.ToString();
 
             string output = await RunCompletionAsync(useLocal, settings, systemPrompt, userPrompt, rawTranscript.Length, cancellationToken);
-            var cleaned = MagicFormatOutputPolicy.Sanitize(output);
+            var cleaned = RestoreOrNull(output, tokenizedTranscript);
+            if (cleaned is null)
+            {
+                return new PolishOutcome(rawTranscript, false, "AI Polish dropped a redacted placeholder; used raw transcript.");
+            }
 
             if (!MagicFormatOutputPolicy.IsValidPlainText(rawTranscript, cleaned))
             {
                 // One retry with stricter plain-text directive
                 var retryUser = userPrompt + "\n\nReturn ONLY the cleaned plain text without tags or code fences.";
                 output = await RunCompletionAsync(useLocal, settings, systemPrompt, retryUser, rawTranscript.Length, cancellationToken);
-                cleaned = MagicFormatOutputPolicy.Sanitize(output);
+                cleaned = RestoreOrNull(output, tokenizedTranscript);
+                if (cleaned is null)
+                {
+                    return new PolishOutcome(rawTranscript, false, "AI Polish dropped a redacted placeholder; used raw transcript.");
+                }
             }
 
             if (MagicFormatOutputPolicy.IsValidPlainText(rawTranscript, cleaned))
@@ -651,7 +672,11 @@ public sealed class MagicFormatCoordinator
             throw new InvalidOperationException("Set up AI Polish to use Edit Mode.");
         }
 
-        var (systemPrompt, userPrompt) = EditModePromptBuilder.Build(instruction, selectedText);
+        var targets = GetCloudTargets(useLocal);
+        var tokenizedInstruction = SensitiveDataRedactor.Tokenize(instruction, targets);
+        var tokenizedSelection = SensitiveDataRedactor.Tokenize(selectedText, targets);
+
+        var (systemPrompt, userPrompt) = EditModePromptBuilder.Build(tokenizedInstruction.Text, tokenizedSelection.Text);
         var vocab = settings.AllVocabularyTerms();
         if (vocab.Count > 0)
         {
@@ -664,7 +689,15 @@ public sealed class MagicFormatCoordinator
         {
             throw new InvalidOperationException("AI Polish returned an empty rewrite.");
         }
-        return cleaned;
+
+        var restoredSelection = SensitiveDataRedactor.Restore(cleaned, tokenizedSelection.Map);
+        if (!restoredSelection.AllTokensRestored)
+        {
+            throw new InvalidOperationException("AI Polish dropped a redacted value; nothing was changed.");
+        }
+
+        // Instruction placeholders are usually not echoed back; restore them only when present.
+        return SensitiveDataRedactor.Restore(restoredSelection.Text, tokenizedInstruction.Map).Text;
     }
 
     public async Task<string> CompleteRawAsync(
@@ -681,7 +714,23 @@ public sealed class MagicFormatCoordinator
             if (CanUseLocalGemma(settings)) useLocal = true;
             else throw new InvalidOperationException("No AI Polish model or API key is configured.");
         }
-        return await RunCompletionAsync(useLocal, settings, systemPrompt, userPrompt, userPrompt.Length, cancellationToken, maxTokens);
+
+        var targets = GetCloudTargets(useLocal);
+        var tokenizedSystem = SensitiveDataRedactor.Tokenize(systemPrompt, targets);
+        var tokenizedUser = SensitiveDataRedactor.Tokenize(userPrompt, targets);
+        var output = await RunCompletionAsync(useLocal, settings, tokenizedSystem.Text, tokenizedUser.Text, tokenizedUser.Text.Length, cancellationToken, maxTokens);
+        var restoredUser = SensitiveDataRedactor.Restore(output, tokenizedUser.Map);
+        return SensitiveDataRedactor.Restore(restoredUser.Text, tokenizedSystem.Map).Text;
+    }
+
+    private RedactionTargets GetCloudTargets(bool useLocal) =>
+        useLocal ? RedactionTargets.None : (CloudRedactionTargets?.Invoke() ?? RedactionTargets.None);
+
+    private static string? RestoreOrNull(string rawOutput, TokenizedText tokenized)
+    {
+        var cleaned = MagicFormatOutputPolicy.Sanitize(rawOutput);
+        var restored = SensitiveDataRedactor.Restore(cleaned, tokenized.Map);
+        return restored.AllTokensRestored ? restored.Text : null;
     }
 
     private async Task<string> RunCompletionAsync(

@@ -75,11 +75,11 @@
         <!-- Page Header -->
         <StackPanel Grid.Row="0" Margin="0,0,0,18">
             <TextBlock Text="Settings" FontSize="24" FontWeight="SemiBold"/>
-            <TextBlock Text="Shortcuts, dictation, floating pill, appearance, and Windows integration."
+            <TextBlock Text="Shortcuts, dictation, privacy, floating pill, appearance, and Windows integration."
                        FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
         </StackPanel>
 
-        <!-- 4 Category Tabs -->
+        <!-- 5 Category Tabs -->
         <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
             <!-- Tab 1: Shortcuts & Dictation -->
             <TabItem Header="Shortcuts &amp; Dictation">
@@ -394,7 +394,78 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- Tab 3: Appearance -->
+            <!-- Tab 3: Privacy -->
+            <TabItem Header="Privacy">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="0,16,0,24">
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,0,0,18">
+                            <StackPanel>
+                                <TextBlock Text="Per-app incognito" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock Text="Text is still inserted into these apps, but the dictation never reaches history or stats."
+                                           FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                                <ListBox x:Name="IncognitoAppsList" Height="132" Margin="0,0,0,10"
+                                         Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                         BorderThickness="1" Padding="4">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="4,3">
+                                                <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Medium"/>
+                                                <TextBlock Text="{Binding ProcessName}" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <DockPanel Margin="0,0,0,10">
+                                    <Button Content="Add app" Style="{StaticResource PrimaryButton}" DockPanel.Dock="Right"
+                                            Margin="8,0,0,0" Padding="12,5" Click="AddIncognitoApp_Click"/>
+                                    <Button Content="Remove selected" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right"
+                                            Padding="10,5" Click="RemoveIncognitoApp_Click"/>
+                                    <TextBox x:Name="IncognitoAppBox" Padding="10,7" FontSize="13" Margin="0,0,8,0"
+                                             Tag="Process name (e.g. 1Password)" KeyDown="IncognitoAppBox_KeyDown"/>
+                                </DockPanel>
+
+                                <CheckBox x:Name="PrivateWindowCheck" FontSize="13"
+                                          Content="Treat browser private / incognito windows as incognito"
+                                          Checked="PrivacyToggleChanged" Unchecked="PrivacyToggleChanged"/>
+                                <TextBlock Text="Detects Chrome Incognito, Edge InPrivate, and Firefox Private Browsing from the window title."
+                                           FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="24,2,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                            <StackPanel>
+                                <TextBlock Text="Automatic redaction" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                                <CheckBox x:Name="RedactCloudCheck" FontSize="13" Margin="0,0,0,4"
+                                          Content="Redact card numbers, emails, and phone numbers before cloud AI Polish"
+                                          Checked="PrivacyToggleChanged" Unchecked="PrivacyToggleChanged"/>
+                                <CheckBox x:Name="RedactHistoryCheck" FontSize="13" Margin="24,0,0,12"
+                                          Content="Redact the same values in saved dictation history"
+                                          Checked="PrivacyToggleChanged" Unchecked="PrivacyToggleChanged"/>
+
+                                <TextBlock Text="Detect" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
+                                <WrapPanel Margin="0,0,0,12">
+                                    <CheckBox x:Name="RedactCardCheck" Content="Card numbers" FontSize="13" Margin="0,0,18,6"
+                                              Checked="PrivacyToggleChanged" Unchecked="PrivacyToggleChanged"/>
+                                    <CheckBox x:Name="RedactEmailCheck" Content="Email addresses" FontSize="13" Margin="0,0,18,6"
+                                              Checked="PrivacyToggleChanged" Unchecked="PrivacyToggleChanged"/>
+                                    <CheckBox x:Name="RedactPhoneCheck" Content="Phone numbers" FontSize="13" Margin="0,0,0,6"
+                                              Checked="PrivacyToggleChanged" Unchecked="PrivacyToggleChanged"/>
+                                </WrapPanel>
+
+                                <TextBlock TextWrapping="Wrap" FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}"
+                                           Text="Card numbers are checksum-validated so order ids are left alone. Local Gemma runs on this PC and is never redacted. Cloud placeholders are restored before text is inserted; saved history shows readable masks like [card ending 1234] and [email hidden]."/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 4: Appearance -->
             <TabItem Header="Appearance">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="0,16,0,24">
@@ -481,7 +552,7 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- Tab 4: System & Updates -->
+            <!-- Tab 5: System & Updates -->
             <TabItem Header="System &amp; Updates">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel MaxWidth="720" HorizontalAlignment="Left" Margin="0,16,0,24">

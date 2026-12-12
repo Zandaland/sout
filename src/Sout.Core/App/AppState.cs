@@ -9,6 +9,7 @@ using Sout.Core.Dictation;
 using Sout.Core.Library;
 using Sout.Core.MagicFormat;
 using Sout.Core.Meetings;
+using Sout.Core.Privacy;
 using Sout.Core.Settings;
 using Sout.Core.Shared;
 using Sout.Core.SpeechModels;
@@ -122,6 +123,9 @@ public sealed class AppState : IDisposable
     private volatile bool _editModeKeyHeld;
     private long _editModeCaptureGeneration;
 
+    /// <summary>True when the current/most recent dictation targets an excluded (incognito) app.</summary>
+    public bool IsIncognito { get; private set; }
+
     public event Action? StateChanged;
     public event Action<float>? AudioLevelChanged;
     public event Action<float, float>? MeetingLevelsChanged;
@@ -150,6 +154,11 @@ public sealed class AppState : IDisposable
         LaunchAtLogin = new LaunchAtLoginService();
 
         GeneralSettings = GeneralSettingsStore.Load();
+        if (GeneralSettings.Privacy is null)
+        {
+            GeneralSettings.Privacy = new PrivacySettings();
+        }
+        GeneralSettings.Privacy.IncognitoApps ??= new List<IncognitoAppRule>();
         if (GeneralSettings.SettingsVersion is null or < 3)
         {
             if (GeneralSettings.SettingsVersion is null or < 2 &&
@@ -199,6 +208,8 @@ public sealed class AppState : IDisposable
             IdleShutdownTimeout = SaturateKeepAlive(LlmSettings.LocalKeepAliveSeconds)
         };
         MagicFormat = new MagicFormatCoordinator(new ChatCompletionClient(), LocalLlmModels, LlamaServer, Vault, Logger);
+        // Read live settings so toggling redaction applies to the next cloud call without a restart.
+        MagicFormat.CloudRedactionTargets = () => GeneralSettings.Privacy.CloudTargets;
 
         MeetingStore = new MeetingStore(Paths.MeetingsDirectory);
         MeetingTemplates = new MeetingTemplateStore(Paths.MeetingTemplatesPath);
@@ -967,9 +978,16 @@ public sealed class AppState : IDisposable
             }
 
             _currentDestination = destination;
-            _recordingTargetApp = destination == DictationDestination.SystemInsertion
-                ? TextInsertion.CaptureForegroundApp()
-                : null;
+            var foregroundApp = destination == DictationDestination.OnboardingPractice
+                ? null
+                : TextInsertion.CaptureForegroundApp();
+            _recordingTargetApp = destination == DictationDestination.SystemInsertion ? foregroundApp : null;
+            IsIncognito = foregroundApp is not null &&
+                GeneralSettings.Privacy.IsIncognito(foregroundApp.ProcessName, foregroundApp.WindowTitle);
+            if (IsIncognito)
+            {
+                Logger.Info("Privacy", $"Incognito dictation for {foregroundApp!.ProcessName} ('{foregroundApp.WindowTitle}'): history and stats are skipped.");
+            }
             var matchedProfile = destination == DictationDestination.SystemInsertion
                 ? LlmSettings.FindAppProfile(_recordingTargetApp?.ProcessName)
                 : null;
@@ -1176,6 +1194,7 @@ public sealed class AppState : IDisposable
                 Sounds.Play(SoundFeedbackEvent.TranscriptionSucceeded, GeneralSettings.SoundFeedbackEnabled);
                 SetPhase(AppPhase.Ready);
                 SetIndicator(new FloatingIndicatorState(IndicatorKind.Idle));
+                if (IsIncognito) ShowTransientNotice("Incognito — not saved to history", isError: false, durationMs: 1600);
                 return;
             }
 
@@ -1245,7 +1264,7 @@ public sealed class AppState : IDisposable
                 TextInsertion.CopyToClipboard(finalText);
                 Sounds.Play(SoundFeedbackEvent.TranscriptionSucceeded, GeneralSettings.SoundFeedbackEnabled);
                 SetPhase(AppPhase.Ready);
-                ShowTransientNotice("Copied to clipboard", isError: false, durationMs: 1800);
+                ShowTransientNotice(IsIncognito ? "Copied · incognito (not saved)" : "Copied to clipboard", isError: false, durationMs: 1800);
                 return;
             }
 
@@ -1259,6 +1278,7 @@ public sealed class AppState : IDisposable
                 Sounds.Play(SoundFeedbackEvent.TranscriptionSucceeded, GeneralSettings.SoundFeedbackEnabled);
                 SetPhase(AppPhase.Ready);
                 SetIndicator(new FloatingIndicatorState(IndicatorKind.Idle));
+                if (IsIncognito) ShowTransientNotice("Incognito — not saved to history", isError: false, durationMs: 1600);
             }
             else
             {
@@ -1309,11 +1329,30 @@ public sealed class AppState : IDisposable
 
     private void RecordCompletedResult(string text, string? rawText, double durationSeconds, bool wasPolished, ForegroundAppInfo? targetApp)
     {
+        // Per-app incognito: excluded apps get no history entry (and no stats) at all.
+        if (IsIncognito)
+        {
+            return;
+        }
+
+        var privacy = GeneralSettings.Privacy;
+        var storedText = text;
+        string? storedRawText = rawText;
+        var historyTargets = privacy.HistoryTargets;
+        if (historyTargets != RedactionTargets.None)
+        {
+            storedText = SensitiveDataRedactor.Redact(text, historyTargets).Text;
+            if (rawText is not null)
+            {
+                storedRawText = SensitiveDataRedactor.Redact(rawText, historyTargets).Text;
+            }
+        }
+
         var result = new RecentResult
         {
             Id = Guid.NewGuid(),
-            Text = text,
-            RawText = rawText,
+            Text = storedText,
+            RawText = storedRawText,
             CreatedAt = DateTimeOffset.Now,
             DurationSeconds = durationSeconds,
             WasLlmPolished = wasPolished,

@@ -553,6 +553,8 @@ public partial class FloatingIndicatorWindow : Window
                     else
                         PillText.Text = "Listening";
                 }
+                if (_state.IsIncognito)
+                    PillText.Text = "Incognito · " + PillText.Text;
                 SetRenderLoopActive(true);
 
                 if (!string.IsNullOrWhiteSpace(ind.PreviewText))

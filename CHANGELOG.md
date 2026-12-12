@@ -4,6 +4,11 @@ All notable changes to Sout for Windows will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Privacy mode**: per-app incognito + automatic redaction. Dictation into excluded apps (password managers are pre-seeded, and Chrome Incognito / Edge InPrivate / Firefox Private Browsing windows are detected by title) is inserted as usual but never written to history or stats — the floating pill shows **Incognito** while listening.
+- Card numbers, e-mail addresses, and phone numbers are replaced with reversible placeholders before text leaves for a cloud AI Polish provider, then restored verbatim before insertion. Saved history keeps readable masks such as `[card ending 1234]` and `[email hidden]`. Card numbers are Luhn-validated so order ids and timestamps are not masked, and local Gemma is never redacted because nothing leaves the PC.
+- New **Privacy** tab in Settings to manage the incognito app list, private-window detection, and which values are redacted (cloud, history, cards, emails, phones).
+
 ## [0.1.1-beta] - 2026-12-12
 
 ### Fixed

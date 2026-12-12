@@ -12,6 +12,8 @@ using Sout.Core.Dictation;
 using Sout.Core.Library;
 using Sout.Core.MagicFormat;
 using Sout.Core.Meetings;
+using Sout.Core.Privacy;
+using Sout.Core.Settings;
 using Sout.Core.Shared;
 using Sout.Core.SpeechModels;
 using Xunit;
@@ -477,6 +479,46 @@ public sealed class SoutFlowTests : IDisposable
         Assert.False(second.WasPolished);
         Assert.Equal(1, handler.Requests);
         Assert.Contains("misconfigured", second.FallbackReason);
+    }
+
+    [Fact]
+    public async Task MagicFormat_CloudPolish_TokenizesSensitiveValues_AndRestoresBeforeReturning()
+    {
+        using var logger = new AppLogger(_paths);
+        var vault = new InMemoryCredentialVault();
+        vault.SetSecret(LlmSettings.ApiKeyVaultKey, "test-key");
+
+        var handler = new CapturingHandler(
+            """{"choices":[{"message":{"content":"Paid with [[SOUT_CARD_1]] by [[SOUT_EMAIL_1]]."}}]}""");
+        var settings = new LlmSettings
+        {
+            Enabled = true,
+            Provider = MagicFormatProvider.OpenAiCompatible,
+            EndpointUrl = "https://api.example.com/openai/v1",
+            CustomModelId = "test-model"
+        };
+
+        var coordinator = new MagicFormatCoordinator(
+            new ChatCompletionClient(new System.Net.Http.HttpClient(handler)),
+            new LocalLlmModelManager(_paths, logger),
+            new LlamaServerHost(logger),
+            vault,
+            logger);
+        coordinator.CloudRedactionTargets = () => RedactionTargets.All;
+
+        var outcome = await coordinator.PolishAsync(
+            "Paid with 4111 1111 1111 1111 by ada@example.com.",
+            settings,
+            surroundingContext: "Previous line had 4111 1111 1111 1111");
+
+        Assert.True(outcome.WasPolished);
+        Assert.Equal("Paid with 4111 1111 1111 1111 by ada@example.com.", outcome.Text);
+
+        var sent = handler.LastRequestBody ?? "";
+        Assert.DoesNotContain("4111 1111 1111 1111", sent);
+        Assert.DoesNotContain("ada@example.com", sent);
+        Assert.Contains("[[SOUT_CARD_1]]", sent);
+        Assert.Contains("[[SOUT_EMAIL_1]]", sent);
     }
 
     [Fact]
@@ -1420,6 +1462,157 @@ public sealed class SoutFlowTests : IDisposable
         }
     }
 
+    [Fact]
+    public void SensitiveDataRedactor_MasksValidCard_AndLeavesOrderIdAlone()
+    {
+        var card = SensitiveDataRedactor.Redact("Pay with 4111 1111 1111 1111 today.");
+        Assert.Equal("Pay with [card ending 1111] today.", card.Text);
+        Assert.Equal(1, card.Count);
+        Assert.Equal(RedactionTargets.CardNumbers, card.Kinds);
+
+        var orderId = SensitiveDataRedactor.Redact("Order 1234 5678 9012 3457 shipped.");
+        Assert.Equal("Order 1234 5678 9012 3457 shipped.", orderId.Text);
+        Assert.Equal(0, orderId.Count);
+    }
+
+    [Fact]
+    public void SensitiveDataRedactor_MasksEmailsAndPhones()
+    {
+        var result = SensitiveDataRedactor.Redact("Mail ada@example.com or call +1 (555) 123-4567.");
+        Assert.Contains("[email hidden]", result.Text);
+        Assert.Contains("[phone ending 4567]", result.Text);
+        Assert.DoesNotContain("ada@example.com", result.Text);
+        Assert.Equal(2, result.Count);
+
+        Assert.Equal("Call [phone ending 4567] now.", SensitiveDataRedactor.Redact("Call 555-123-4567 now.").Text);
+    }
+
+    [Fact]
+    public void SensitiveDataRedactor_Tokenize_RestoresRoundTrip()
+    {
+        const string original = "Card 4111 1111 1111 1111 and mail ada@example.com";
+        var tokenized = SensitiveDataRedactor.Tokenize(original);
+
+        Assert.DoesNotContain("4111", tokenized.Text);
+        Assert.DoesNotContain("ada@example.com", tokenized.Text);
+        Assert.Contains("[[SOUT_CARD_1]]", tokenized.Text);
+        Assert.Contains("[[SOUT_EMAIL_1]]", tokenized.Text);
+
+        var restored = SensitiveDataRedactor.Restore(tokenized.Text, tokenized.Map);
+        Assert.True(restored.AllTokensRestored);
+        Assert.Equal(original, restored.Text);
+    }
+
+    [Fact]
+    public void SensitiveDataRedactor_Restore_ReportsMissingPlaceholder()
+    {
+        var tokenized = SensitiveDataRedactor.Tokenize("mail ada@example.com");
+        var restored = SensitiveDataRedactor.Restore("Mail hidden.", tokenized.Map);
+
+        Assert.False(restored.AllTokensRestored);
+        Assert.Equal(0, restored.RestoredCount);
+    }
+
+    [Fact]
+    public void PrivacySettings_DetectsExcludedApps_AndPrivateWindows()
+    {
+        var privacy = new PrivacySettings();
+
+        Assert.True(privacy.IsIncognito("1Password", "1Password"));
+        Assert.True(privacy.IsIncognito("chrome", "New Incognito Tab - Google Chrome"));
+        Assert.True(privacy.IsIncognito("msedge", "New tab - InPrivate - Microsoft Edge"));
+        Assert.True(privacy.IsIncognito("firefox", "New Private Window — Mozilla Firefox"));
+        Assert.False(privacy.IsIncognito("Code", "SoutFlowTests.cs - Visual Studio Code"));
+    }
+
+    [Fact]
+    public async Task AppState_IncognitoApp_SkipsHistoryAndStats()
+    {
+        var fakeInsert = new FakeTextInsertion
+        {
+            ForegroundApp = new ForegroundAppInfo("1Password", "1Password", IntPtr.Zero, "1Password")
+        };
+
+        using var state = new AppState(
+            paths: _paths,
+            vault: new InMemoryCredentialVault(),
+            audioCapture: new FakeAudioCapture(),
+            transcription: new FakeTranscription("my secret note"),
+            hotkeys: new FakeHotkeys(),
+            textInsertion: fakeInsert,
+            sounds: new FakeSounds());
+
+        var modelDir = state.Models.GetModelDirectory(AsrModelCatalog.Default);
+        Directory.CreateDirectory(modelDir);
+        foreach (var req in AsrModelCatalog.Default.Manifest.RequiredFiles)
+            File.WriteAllText(Path.Combine(modelDir, req), "stub");
+        await state.BootstrapAsync();
+
+        state.StartDictation(DictationDestination.SystemInsertion, IndicatorKind.Listening);
+        Assert.True(state.IsIncognito);
+        await state.StopAndTranscribeAsync();
+
+        Assert.Equal("my secret note", fakeInsert.LastInsertedText);
+        Assert.Empty(state.History.Items);
+        Assert.Equal(0, state.Stats.LifetimeSessions);
+        Assert.Equal(0, state.Stats.LifetimeWords);
+    }
+
+    [Fact]
+    public async Task AppState_RedactsSensitiveValuesInHistory_ButInsertsOriginalText()
+    {
+        const string spoken = "Pay 4111 1111 1111 1111 or mail ada@example.com";
+        var fakeInsert = new FakeTextInsertion();
+
+        using var state = new AppState(
+            paths: _paths,
+            vault: new InMemoryCredentialVault(),
+            audioCapture: new FakeAudioCapture(),
+            transcription: new FakeTranscription(spoken),
+            hotkeys: new FakeHotkeys(),
+            textInsertion: fakeInsert,
+            sounds: new FakeSounds());
+
+        var modelDir = state.Models.GetModelDirectory(AsrModelCatalog.Default);
+        Directory.CreateDirectory(modelDir);
+        foreach (var req in AsrModelCatalog.Default.Manifest.RequiredFiles)
+            File.WriteAllText(Path.Combine(modelDir, req), "stub");
+        await state.BootstrapAsync();
+
+        state.StartDictation(DictationDestination.SystemInsertion, IndicatorKind.Listening);
+        await state.StopAndTranscribeAsync();
+
+        var latest = state.History.Latest;
+        Assert.NotNull(latest);
+        Assert.Contains("[card ending 1111]", latest!.Text);
+        Assert.Contains("[email hidden]", latest.Text);
+        Assert.DoesNotContain("4111 1111 1111 1111", latest.Text);
+        Assert.Equal(1, state.Stats.LifetimeSessions);
+        Assert.Contains("4111 1111 1111 1111", fakeInsert.LastInsertedText);
+        Assert.Contains("ada@example", fakeInsert.LastInsertedText);
+    }
+
+    private sealed class CapturingHandler : System.Net.Http.HttpMessageHandler
+    {
+        private readonly string _body;
+        public string? LastRequestBody { get; private set; }
+
+        public CapturingHandler(string body) => _body = body;
+
+        protected override async Task<System.Net.Http.HttpResponseMessage> SendAsync(
+            System.Net.Http.HttpRequestMessage request,
+            CancellationToken cancellationToken)
+        {
+            LastRequestBody = request.Content is null
+                ? null
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            return new System.Net.Http.HttpResponseMessage(System.Net.HttpStatusCode.OK)
+            {
+                Content = new System.Net.Http.StringContent(_body, System.Text.Encoding.UTF8, "application/json")
+            };
+        }
+    }
+
     private sealed class FakeAudioCapture : IAudioCaptureService
     {
         public event Action<float>? LevelUpdated;
@@ -1473,7 +1666,8 @@ public sealed class SoutFlowTests : IDisposable
         public string? ClipboardText { get; private set; }
         public (char? PreviousChar, char? NextChar) CaretNeighbors { get; set; } = (null, null);
         public Func<Task<string?>>? CaptureOverride { get; set; }
-        public ForegroundAppInfo? CaptureForegroundApp() => new("Code", "Visual Studio Code", IntPtr.Zero);
+        public ForegroundAppInfo? ForegroundApp { get; set; } = new("Code", "Visual Studio Code", IntPtr.Zero);
+        public ForegroundAppInfo? CaptureForegroundApp() => ForegroundApp;
         public Task<bool> InsertTextAsync(string text, bool autoSubmit, CancellationToken ct = default)
         {
             LastInsertedText = text;

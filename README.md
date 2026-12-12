@@ -37,6 +37,7 @@ No accounts. No subscriptions. No per-word billing. Just a fast, quiet tool that
 | 📚 **Vocabulary that learns** | Custom terms, an offline pronunciation dictionary, voice snippets, and automatic learning from the edits you make. |
 | 🗣️ **Voice commands** | Say `comma`, `period`, `new line`, `press enter`, `scratch that`, `select all`. |
 | 👥 **Meetings** | Dual-track recording — your mic (**You**) plus system/call audio via WASAPI loopback (**Them**) — with live transcription, speaker labels, summaries, and Markdown export. |
+| 🕵️ **Privacy mode** | Per-app incognito keeps password managers and browser private windows out of history, and card numbers, e-mails, and phone numbers are redacted before cloud AI Polish and before anything is saved. |
 | 🪟 **Windows 11 native** | Mica backdrop, live dark/light sync, a draggable floating pill, tray status badges, and fullscreen auto-hide. |
 | ⌨️ **Scriptable** | `sout-cli` drives the app over a local Named Pipe with JSON output for automation. |
 
@@ -46,6 +47,8 @@ No accounts. No subscriptions. No per-word billing. Just a fast, quiet tool that
 - Recordings and transcripts are stored only in your local app data folder.
 - The optional AI Polish feature is **off by default**. When enabled with a cloud provider, only the text of that single transcript is sent — never audio.
 - API keys are encrypted at rest using Windows DPAPI.
+- **Privacy mode**: dictation into excluded apps (password managers are pre-seeded, plus Chrome Incognito, Edge InPrivate, and Firefox Private Browsing windows) is inserted normally but never written to history or stats.
+- Card numbers (checksum-validated), e-mail addresses, and phone numbers are replaced with reversible placeholders before any cloud AI Polish request and restored before insertion. Saved history keeps readable masks such as `[card ending 1234]` and `[email hidden]`.
 - **Settings → Export Diagnostics ZIP** produces a shareable bundle with logs automatically redacted and your transcripts and secrets excluded.
 
 ## Requirements
