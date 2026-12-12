@@ -4,6 +4,21 @@ All notable changes to Sout for Windows will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.4-beta] - 2026-12-12
+
+### Improved
+- **Sout has a warmer face**: the whole app now wears the Songbird palette — warm paper backgrounds, a yellow accent, rounder buttons and cards, larger type, a friendlier floating pill, and a new app icon. Light and dark themes both got the same treatment, so Mica, Mica Alt, and the accent picker stay in sync.
+- **Plainer language where it matters**: the dashboard, onboarding, and speech setup now say what to do next ("Windows default", "Ready to dictate", "Keep ready", "Free up memory") instead of surfacing engine terms, and the dashboard reshapes itself for short windows so the bird and guide never crowd the transcript list.
+
+### Added
+- **Meeting highlights**: star any transcript turn to save it, then switch on **Highlights only** to review just those moments or copy them all with timestamps.
+- **Subtitle export**: meetings can now export a SubRip `.srt` file with timed cues for each speaker.
+- **Estimated talk time**: each meeting shows how long you and the other side spoke, with a share bar for calls.
+
+### Changed
+- The default accent is now Songbird yellow. Profiles created before this release that never picked a colour are migrated automatically; an accent you chose yourself is left alone.
+- Long meeting turns now split after a 25-second pause, so highlight anchors and timestamps stay useful in hour-long calls.
+
 ## [0.1.3-beta] - 2026-12-12
 
 ### Improved
