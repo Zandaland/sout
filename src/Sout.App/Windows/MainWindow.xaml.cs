@@ -56,7 +56,7 @@ public partial class MainWindow : Window
         // Fill the picker with a sensible label immediately; enumerating audio
         // devices is comparatively slow, so do it after the first frame paints.
         _loadingDevices = true;
-        MicSelectorCombo.Items.Add("System Default Microphone");
+        MicSelectorCombo.Items.Add("Windows default");
         MicSelectorCombo.SelectedIndex = 0;
 
         NavigateTo("dashboard");
@@ -134,6 +134,8 @@ public partial class MainWindow : Window
         PageHost.Content = ResolveView(key);
 
         HighlightNav(key);
+        if (SystemParameters.ClientAreaAnimation)
+            PageHost.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0.5, 1, TimeSpan.FromMilliseconds(150)));
     }
 
     private void HighlightNav(string active)
@@ -143,7 +145,7 @@ public partial class MainWindow : Window
             if (isActive)
             {
                 btn.SetResourceReference(Control.BackgroundProperty, "NavActiveBrush");
-                btn.SetResourceReference(Control.ForegroundProperty, "TextPrimaryBrush");
+                btn.SetResourceReference(Control.ForegroundProperty, "AccentBrush");
             }
             else
             {
@@ -164,6 +166,7 @@ public partial class MainWindow : Window
     {
         if (!IsVisible) return;
 
+        ShortcutLabel.Text = _state.GeneralSettings.Hotkeys.Dictation.DisplayString;
         string dlText = _state.ActiveDownload is { } dl
             ? $"Downloading… {dl.Fraction * 100:0}%"
             : "Downloading model…";
@@ -174,14 +177,14 @@ public partial class MainWindow : Window
 
         var (text, brushKey) = _state.Phase switch
         {
-            AppPhase.Ready when _state.IsModelUnloadedForIdle => ($"{readyModelName} (Unloaded)", "TextMutedBrush"),
-            AppPhase.Ready => (readyModelName, "SuccessBrush"),
+            AppPhase.Ready when _state.IsModelUnloadedForIdle => ("Ready on demand", "SuccessBrush"),
+            AppPhase.Ready => ("Ready to dictate", "SuccessBrush"),
             AppPhase.Recording => ("Listening…", "AccentBrush"),
             AppPhase.Transcribing => ("Transcribing…", "WarningBrush"),
             AppPhase.DownloadingModel => (dlText, "WarningBrush"),
-            AppPhase.Loading => ("Loading model…", "WarningBrush"),
-            AppPhase.NeedsModel => ("No model selected", "WarningBrush"),
-            AppPhase.Error => ("Model error", "DangerBrush"),
+            AppPhase.Loading => ("Getting ready…", "WarningBrush"),
+            AppPhase.NeedsModel => ("Setup needed", "WarningBrush"),
+            AppPhase.Error => ("Check speech setup", "DangerBrush"),
             _ => ("Idle", "TextMutedBrush")
         };
 
@@ -194,6 +197,7 @@ public partial class MainWindow : Window
         _lastSidebarDownloading = isDownloading;
 
         PhaseStatusText.Text = text;
+        PhaseStatusText.ToolTip = readyModelName;
         PhaseDot.SetResourceReference(Shape.FillProperty, brushKey);
         SidebarCancelDownloadBtn.Visibility = isDownloading
             ? Visibility.Visible
@@ -205,7 +209,7 @@ public partial class MainWindow : Window
         _loadingDevices = true;
         _devices = _state.AudioDevices.ListInputDevices();
         MicSelectorCombo.Items.Clear();
-        MicSelectorCombo.Items.Add("System Default Microphone");
+        MicSelectorCombo.Items.Add("Windows default");
         int selectedIdx = 0;
 
         for (int i = 0; i < _devices.Count; i++)

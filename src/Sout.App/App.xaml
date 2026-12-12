@@ -4,21 +4,22 @@
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
         <ResourceDictionary>
-            <!-- Carbon Studio Dark Palette (swapped dynamically by App.ApplyTheme) -->
-            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#121212"/>
-            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#171717"/>
-            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#1C1C1B"/>
-            <SolidColorBrush x:Key="CardHoverBrush" Color="#242422"/>
-            <SolidColorBrush x:Key="InputBackgroundBrush" Color="#161615"/>
-            <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#1E1E1D"/>
-            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#2B2B29"/>
-            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F2F2F0"/>
-            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#A0A09B"/>
-            <SolidColorBrush x:Key="TextMutedBrush" Color="#6F6F6A"/>
-            <SolidColorBrush x:Key="AccentBrush" Color="#E54D2E"/>
-            <SolidColorBrush x:Key="AccentHoverBrush" Color="#F06042"/>
-            <SolidColorBrush x:Key="AccentSoftBrush" Color="#271916"/>
-            <SolidColorBrush x:Key="NavActiveBrush" Color="#222220"/>
+            <!-- Songbird Dark Palette (swapped dynamically by App.ApplyTheme) -->
+            <SolidColorBrush x:Key="AppBackgroundBrush" Color="#191917"/>
+            <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#20201D"/>
+            <SolidColorBrush x:Key="CardBackgroundBrush" Color="#252522"/>
+            <SolidColorBrush x:Key="CardHoverBrush" Color="#33332E"/>
+            <SolidColorBrush x:Key="InputBackgroundBrush" Color="#20201D"/>
+            <SolidColorBrush x:Key="PopupBackgroundBrush" Color="#2C2C28"/>
+            <SolidColorBrush x:Key="BorderSubtleBrush" Color="#41413B"/>
+            <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FBF9F1"/>
+            <SolidColorBrush x:Key="TextSecondaryBrush" Color="#D9D7CF"/>
+            <SolidColorBrush x:Key="TextMutedBrush" Color="#B3B2A9"/>
+            <SolidColorBrush x:Key="ActionBrush" Color="#282822"/>
+            <SolidColorBrush x:Key="AccentBrush" Color="#FFDA48"/>
+            <SolidColorBrush x:Key="AccentHoverBrush" Color="#48473D"/>
+            <SolidColorBrush x:Key="AccentSoftBrush" Color="#494024"/>
+            <SolidColorBrush x:Key="NavActiveBrush" Color="#494024"/>
             <SolidColorBrush x:Key="DangerBrush" Color="#DC2626"/>
             <SolidColorBrush x:Key="SuccessBrush" Color="#16A34A"/>
             <SolidColorBrush x:Key="WarningBrush" Color="#D97706"/>
@@ -26,10 +27,16 @@
             <!-- Typography -->
             <Style TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, sans-serif"/>
+
+            </Style>
+            <Style TargetType="UserControl">
+                <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+            </Style>
+            <Style TargetType="Window">
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
             </Style>
 
-            <!-- ToolTip (matches Carbon Studio / Gallery Paper theme) -->
+            <!-- ToolTip (matches Songbird / Daylight theme) -->
             <Style TargetType="ToolTip">
                 <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, sans-serif"/>
                 <Setter Property="FontSize" Value="12"/>
@@ -44,7 +51,7 @@
                             <Border Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6"
+                                    CornerRadius="10"
                                     Padding="{TemplateBinding Padding}">
                                 <ContentPresenter/>
                             </Border>
@@ -62,7 +69,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -125,7 +132,7 @@
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6">
+                                    CornerRadius="10">
                                 <Grid>
                                     <ScrollViewer x:Name="PART_ContentHost" Margin="0" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                                     <TextBlock x:Name="PlaceholderText"
@@ -173,7 +180,7 @@
                                     Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6">
+                                    CornerRadius="10">
                                 <ScrollViewer x:Name="PART_ContentHost" Margin="0"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -236,7 +243,7 @@
                                                     Background="{Binding Background, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                                     BorderBrush="{Binding BorderBrush, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                                     BorderThickness="{Binding BorderThickness, RelativeSource={RelativeSource AncestorType=ComboBox}}"
-                                                    CornerRadius="6">
+                                                    CornerRadius="10">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*"/>
@@ -325,7 +332,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="TabItem">
-                            <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,2" Padding="{TemplateBinding Padding}" Margin="0,0,6,-1">
+                            <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" CornerRadius="16" Padding="{TemplateBinding Padding}" Margin="0,0,4,6">
                                 <ContentPresenter x:Name="ContentSite" ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -335,12 +342,17 @@
                                 <Trigger Property="IsSelected" Value="True">
                                     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                                     <Setter Property="FontWeight" Value="SemiBold"/>
-                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource NavActiveBrush}"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+            </Style>
+
+            <!-- Expander: breathing room between the header and the content rule -->
+            <Style TargetType="Expander">
+                <Setter Property="Padding" Value="0,0,0,10"/>
             </Style>
 
             <!-- Tactile Hardware Toggle Switch -->
@@ -368,7 +380,7 @@
                             </StackPanel>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                                    <Setter TargetName="Track" Property="Background" Value="{DynamicResource ActionBrush}"/>
                                     <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                                     <Setter TargetName="Knob" Property="Fill" Value="White"/>
                                     <Trigger.EnterActions>
@@ -456,17 +468,17 @@
 
             <!-- Primary Button -->
             <Style x:Key="PrimaryButton" TargetType="Button">
-                <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
+                <Setter Property="Background" Value="{DynamicResource ActionBrush}"/>
                 <Setter Property="Foreground" Value="White"/>
                 <Setter Property="FontWeight" Value="SemiBold"/>
                 <Setter Property="FontSize" Value="13"/>
-                <Setter Property="Padding" Value="14,7"/>
+                <Setter Property="Padding" Value="18,10"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -488,9 +500,9 @@
                 <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
                 <Setter Property="BorderBrush" Value="{DynamicResource BorderSubtleBrush}"/>
                 <Setter Property="BorderThickness" Value="1"/>
-                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="FontSize" Value="13"/>
                 <Setter Property="FontWeight" Value="Medium"/>
-                <Setter Property="Padding" Value="12,6"/>
+                <Setter Property="Padding" Value="14,8"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Template">
                     <Setter.Value>
@@ -498,7 +510,7 @@
                             <Border x:Name="Bd" Background="{TemplateBinding Background}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="6" Padding="{TemplateBinding Padding}">
+                                    CornerRadius="18" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -527,7 +539,7 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>
@@ -543,7 +555,7 @@
             <!-- Segmented Control Item (RadioButton) -->
             <Style x:Key="SegmentRadio" TargetType="RadioButton">
                 <Setter Property="FontFamily" Value="Segoe UI Variable Text, Segoe UI, sans-serif"/>
-                <Setter Property="FontSize" Value="12.5"/>
+                <Setter Property="FontSize" Value="13"/>
                 <Setter Property="FontWeight" Value="Medium"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
                 <Setter Property="Padding" Value="12,5"/>
@@ -573,17 +585,17 @@
             <Style x:Key="NavButton" TargetType="Button">
                 <Setter Property="Background" Value="Transparent"/>
                 <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
-                <Setter Property="FontSize" Value="13.5"/>
+                <Setter Property="FontSize" Value="14"/>
                 <Setter Property="FontWeight" Value="Medium"/>
                 <Setter Property="HorizontalContentAlignment" Value="Left"/>
-                <Setter Property="Padding" Value="10,8"/>
-                <Setter Property="Margin" Value="0,1"/>
+                <Setter Property="Padding" Value="10,10"/>
+                <Setter Property="Margin" Value="0,0,0,6"/>
                 <Setter Property="BorderThickness" Value="0"/>
                 <Setter Property="Cursor" Value="Hand"/>
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="18" Padding="{TemplateBinding Padding}">
                                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
                             </Border>
                             <ControlTemplate.Triggers>

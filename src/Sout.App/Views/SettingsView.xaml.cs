@@ -183,6 +183,7 @@ public partial class SettingsView : UserControl
                 btn.BorderBrush = Brushes.Transparent;
         }
 
+        StyleSwatch(SwatchTeal, active == AppAccentColor.Teal);
         StyleSwatch(SwatchVermilion, active == AppAccentColor.Vermilion);
         StyleSwatch(SwatchCobalt, active == AppAccentColor.Cobalt);
         StyleSwatch(SwatchForest, active == AppAccentColor.Forest);

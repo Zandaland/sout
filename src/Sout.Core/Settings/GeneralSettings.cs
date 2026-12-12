@@ -24,7 +24,9 @@ public enum AppAccentColor
     Cobalt,
     Forest,
     Ochre,
-    Graphite
+    Graphite,
+    Teal,
+    Violet = Teal // Accept the old name in saved settings.
 }
 
 public enum TextInsertionMode
@@ -116,7 +118,8 @@ public sealed class GeneralSettings
 
     // App / System / Windows Native
     public AppAppearance Appearance { get; set; } = AppAppearance.Dark;
-    public AppAccentColor AccentColor { get; set; } = AppAccentColor.Vermilion;
+    public const AppAccentColor DefaultAccent = AppAccentColor.Teal; // Songbird yellow uses the legacy settings key.
+    public AppAccentColor AccentColor { get; set; } = DefaultAccent;
     public bool EnableWindowsMica { get; set; } = true;
     public bool LaunchAtLogin { get; set; } = false;
     public bool StartMinimizedToTray { get; set; } = false;

@@ -17,7 +17,8 @@ namespace Sout.App.Views;
 
 public partial class MeetingsView : UserControl
 {
-    private sealed record SpeakerTurn(MeetingTrack Track, double StartSeconds, string Text);
+    private sealed record SpeakerTurn(Guid Id, MeetingTrack Track, double StartSeconds, string Text);
+    private HashSet<Guid> _highlights = new();
 
     private readonly AppState _state;
     private readonly Action _stateChangedHandler;
@@ -123,7 +124,6 @@ public partial class MeetingsView : UserControl
         if (TemplateCombo.ItemsSource is null)
         {
             TemplateCombo.ItemsSource = templates;
-            TemplateCombo.DisplayMemberPath = "Name";
             TemplateCombo.SelectedValuePath = "Id";
             TemplateCombo.SelectedValue = _state.MeetingSettings.TemplateId;
         }
@@ -329,6 +329,7 @@ public partial class MeetingsView : UserControl
 
     private void LoadMeetingDetail(MeetingRecord record)
     {
+        if (_selected?.Id != record.Id) HighlightsOnly.IsChecked = false;
         _selected = record;
         DetailEmptyState.Visibility = Visibility.Collapsed;
         DetailContentGrid.Visibility = Visibility.Visible;
@@ -352,6 +353,8 @@ public partial class MeetingsView : UserControl
 
             _selectedSegments = _state.MeetingStore.LoadSegments(record.Id);
             _selectedTurns = BuildSpeakerTurns(_selectedSegments);
+            _highlights = _state.MeetingStore.LoadHighlights(record.Id);
+            ShowTalkTime(record.HasCallTrack);
             RenderTranscriptTurns();
 
             DeleteMeetingMenuItem.IsEnabled = _state.ActiveMeeting?.Id != record.Id;
@@ -362,6 +365,21 @@ public partial class MeetingsView : UserControl
         }
     }
 
+    private void ShowTalkTime(bool dual)
+    {
+        var (you, them) = MeetingReview.TalkSeconds(_selectedSegments);
+        var total = you + them;
+        TalkPanel.Visibility = total > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (total == 0) return;
+        var share = (int)Math.Round(100 * you / total);
+        TalkLabel.Text = dual
+            ? $"Est. talk time   ·   You {FormatTimestamp(you)} ({share}%)   ·   Them {FormatTimestamp(them)} ({100 - share}%)"
+            : $"Est. talk time   ·   {FormatTimestamp(total)}";
+        TalkBar.Visibility = dual ? Visibility.Visible : Visibility.Collapsed;
+        TalkBar.ColumnDefinitions[0].Width = new GridLength(you, GridUnitType.Star);
+        TalkBar.ColumnDefinitions[1].Width = new GridLength(them, GridUnitType.Star);
+    }
+
     private static List<SpeakerTurn> BuildSpeakerTurns(IReadOnlyList<MeetingSegment> segments)
     {
         var turns = new List<SpeakerTurn>();
@@ -370,12 +388,14 @@ public partial class MeetingsView : UserControl
         var sorted = segments.OrderBy(s => s.AudioStartSample).ThenBy(s => s.Track).ToList();
         MeetingTrack? currentTrack = null;
         long turnStartSample = 0;
+        Guid firstId = Guid.Empty;
         var parts = new List<string>();
 
         void Flush()
         {
             if (parts.Count == 0 || currentTrack is null) return;
             turns.Add(new SpeakerTurn(
+                firstId,
                 currentTrack.Value,
                 turnStartSample / (double)MeetingTranscriptFormatter.SampleRate,
                 string.Join(" ", parts)));
@@ -386,9 +406,10 @@ public partial class MeetingsView : UserControl
         {
             var txt = seg.Text?.Trim();
             if (string.IsNullOrWhiteSpace(txt)) continue;
-            if (currentTrack != seg.Track)
+            if (currentTrack != seg.Track || seg.AudioStartSample - turnStartSample >= 25L * MeetingTranscriptFormatter.SampleRate)
             {
                 Flush();
+                firstId = seg.Id;
                 currentTrack = seg.Track;
                 turnStartSample = seg.AudioStartSample;
             }
@@ -404,9 +425,12 @@ public partial class MeetingsView : UserControl
         if (_selected is null) return;
 
         var query = TranscriptSearchBox.Text?.Trim() ?? "";
-        var filtered = string.IsNullOrWhiteSpace(query)
-            ? _selectedTurns
-            : _selectedTurns.Where(t => t.Text.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+        var starred = _selectedTurns.Count(t => _highlights.Contains(t.Id));
+        HighlightsOnly.Content = $"Highlights only ({starred})";
+        CopyHighlights.IsEnabled = starred > 0;
+        var only = HighlightsOnly.IsChecked == true;
+        var filtered = _selectedTurns.Where(t => (!only || _highlights.Contains(t.Id)) &&
+            t.Text.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
         if (_selectedTurns.Count == 0)
         {
@@ -425,7 +449,7 @@ public partial class MeetingsView : UserControl
             return;
         }
 
-        TranscriptCountText.Text = string.IsNullOrWhiteSpace(query)
+        TranscriptCountText.Text = !only && string.IsNullOrWhiteSpace(query)
             ? $"{_selectedTurns.Count} turn{(_selectedTurns.Count == 1 ? "" : "s")}"
             : $"{filtered.Count} of {_selectedTurns.Count} turns";
 
@@ -433,7 +457,8 @@ public partial class MeetingsView : UserControl
         {
             var noMatch = new TextBlock
             {
-                Text = $"No transcript turns match \"{query}\".",
+                Text = only && starred == 0 ? "Show all turns and select ☆ to save a highlight." : $"No turns match \"{query}\".",
+                TextWrapping = TextWrapping.Wrap,
                 FontSize = 13,
                 Margin = new Thickness(8, 16, 8, 16)
             };
@@ -490,6 +515,26 @@ public partial class MeetingsView : UserControl
         };
         ts.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
         headerRow.Children.Add(ts);
+        var saved = _highlights.Contains(turn.Id);
+        var star = new Button { Content = saved ? "★" : "☆", FontSize = 16,
+            Style = (Style)FindResource("IconButton"), Width = 26, Height = 26,
+            Margin = new Thickness(6, 0, 0, 0), ToolTip = saved ? "Remove highlight" : "Save highlight" };
+        star.SetResourceReference(Control.ForegroundProperty, saved ? "AccentBrush" : "TextSecondaryBrush");
+        star.Click += (_, _) =>
+        {
+            if (_selected is null) return;
+            var next = new HashSet<Guid>(_highlights);
+            if (!next.Add(turn.Id)) next.Remove(turn.Id);
+            try { _state.MeetingStore.SaveHighlights(_selected.Id, next); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                NotifyMeeting("Could not save highlights. Check folder permissions and disk space.");
+                return;
+            }
+            _highlights = next;
+            RenderTranscriptTurns();
+        };
+        headerRow.Children.Add(star);
 
         left.Children.Add(headerRow);
 
@@ -881,6 +926,19 @@ public partial class MeetingsView : UserControl
 
     private void TranscriptSearchBox_TextChanged(object sender, TextChangedEventArgs e) => RenderTranscriptTurns();
 
+    private void NotifyMeeting(string message) => (Window.GetWindow(this) as Sout.App.Windows.MainWindow)?.ShowToast(message);
+
+    private void HighlightsOnly_Click(object sender, RoutedEventArgs e) => RenderTranscriptTurns();
+
+    private void CopyHighlights_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is not { } meeting) return;
+        var quotes = _selectedTurns.Where(t => _highlights.Contains(t.Id)).Select(t =>
+            $"[{FormatTimestamp(t.StartSeconds)}] {(meeting.HasCallTrack ? t.Track + ": " : "")}{t.Text}");
+        _state.TextInsertion.CopyToClipboard(meeting.Title + Environment.NewLine + string.Join(Environment.NewLine, quotes));
+        NotifyMeeting("Copied all highlights with timestamps.");
+    }
+
     private void CopyTranscriptBtn_Click(object sender, RoutedEventArgs e)
     {
         if (_selected is null) return;
@@ -998,6 +1056,28 @@ public partial class MeetingsView : UserControl
 
         if (Window.GetWindow(this) is Sout.App.Windows.MainWindow mw)
             mw.ShowToast($"Saved {fileName} to vault.");
+    }
+
+    private void Subtitles_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selected is null) return;
+        var subtitles = MeetingReview.Subtitles(_selectedSegments, _selected.HasCallTrack);
+        if (subtitles.Length == 0) { NotifyMeeting("No timed transcript to export yet."); return; }
+        var dialog = new SaveFileDialog
+        {
+            Filter = "SubRip subtitles (*.srt)|*.srt", DefaultExt = ".srt",
+            FileName = System.IO.Path.ChangeExtension(MeetingTranscriptFormatter.BuildSafeExportFileName(_selected), ".srt")
+        };
+        if (dialog.ShowDialog() != true) return;
+        try
+        {
+            File.WriteAllText(dialog.FileName, subtitles);
+            NotifyMeeting("Exported subtitles.");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            NotifyMeeting("Could not save subtitles. Try another folder.");
+        }
     }
 
     private void ExportBtn_Click(object sender, RoutedEventArgs e)

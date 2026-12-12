@@ -403,20 +403,21 @@ public partial class OnboardingWindow : Window
         switch (_step)
         {
             case 0:
-                StepTitle.Text = "Speak freely.";
+                StepTitle.Text = "Welcome to Sout";
+                WelcomeKey.Text = $"2.  Hold {_state.GeneralSettings.Hotkeys.Dictation.DisplayString} and speak.";
                 StepSubtitle.Text = "Private local dictation for Windows. Speech recognition runs entirely on your PC — no cloud, no account, no audio ever leaves your machine.";
                 NextBtn.Content = "Continue";
                 break;
 
             case 1:
                 StepTitle.Text = "Which languages do you speak?";
-                StepSubtitle.Text = "Sout uses your languages to display per-language FLEURS accuracy grades and recommend the best local speech models.";
+                StepSubtitle.Text = "We use your choices to suggest the best downloads for your voice.";
                 NextBtn.Content = "Continue";
                 break;
 
             case 2:
-                StepTitle.Text = "Choose a speech model";
-                StepSubtitle.Text = "Pick one of the top offline models for your languages to download now, or skip and download one later from Speech Models.";
+                StepTitle.Text = "Set up offline dictation";
+                StepSubtitle.Text = "Download one speech model so Sout can understand you. You can switch later in Speech setup.";
                 BuildRecommendedModels();
                 if (_state.Phase == AppPhase.DownloadingModel && _state.ActiveDownload is { } dl)
                 {
@@ -433,8 +434,8 @@ public partial class OnboardingWindow : Window
                 break;
 
             case 3:
-                StepTitle.Text = "Check your mic & try dictating";
-                StepSubtitle.Text = $"Verify your microphone works and try a quick practice phrase using {_state.GeneralSettings.Hotkeys.Dictation.DisplayString} or the button below.";
+                StepTitle.Text = "Try your microphone";
+                StepSubtitle.Text = $"Try the phrase below using {_state.GeneralSettings.Hotkeys.Dictation.DisplayString} or the button below.";
                 if (_state.Phase == AppPhase.Recording && _micTestWaveIn is not null)
                     StopMicTest();
 
@@ -461,8 +462,8 @@ public partial class OnboardingWindow : Window
                 break;
 
             case 5:
-                StepTitle.Text = "You're all set";
-                StepSubtitle.Text = "Explore Meetings, AI Polish, and scored local speech models anytime from the sidebar.";
+                StepTitle.Text = HasAnyInstalledModel() ? "You're all set" : "One step left";
+                StepSubtitle.Text = !HasAnyInstalledModel() ? "Open Speech setup to download a speech model before you start dictating." : "Open any app and click where you want to type. You can change your shortcut in Settings.";
                 NextBtn.Content = "Open Sout";
                 break;
         }

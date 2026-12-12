@@ -9,7 +9,7 @@
         ShowActivated="False"
         ResizeMode="NoResize"
         Width="440"
-        Height="134">
+        Height="156">
     <Grid x:Name="RootGrid" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,12">
         <StackPanel x:Name="PillStack" HorizontalAlignment="Center" VerticalAlignment="Bottom">
             <!-- Detached Live Preview Bubble -->
@@ -19,12 +19,12 @@
                     Background="#EE0F131C"
                     BorderBrush="#38FFFFFF"
                     BorderThickness="1"
-                    CornerRadius="12"
-                    Padding="13,8"
+                    CornerRadius="17"
+                    Padding="16,9"
                     Margin="0,0,0,8">
                 <TextBlock x:Name="PreviewText"
                            Foreground="#F3F5FA"
-                           FontSize="12.5"
+                           FontSize="14"
                            TextWrapping="Wrap"
                            MaxHeight="42"
                            TextTrimming="CharacterEllipsis"/>
@@ -36,34 +36,35 @@
                     Background="#F010141E"
                     BorderBrush="#36FFFFFF"
                     BorderThickness="1"
-                    CornerRadius="18"
-                    Height="36"
+                    CornerRadius="23"
+                    Height="46"
                     MinWidth="76"
-                    Padding="14,0"
+                    Padding="9,0,14,0"
                     Cursor="Hand"
                     MouseLeftButtonDown="Pill_MouseLeftButtonDown"
                     MouseEnter="Pill_MouseEnter"
                     MouseLeave="Pill_MouseLeave">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <!-- Recording Dot / Status Dot -->
+                    <Image x:Name="PillMark" Source="/Assets/icon.png" Width="28" Height="28" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Path x:Name="RestWave" Visibility="Collapsed" Stroke="#FFDA48" StrokeThickness="3" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" Margin="5,0,0,0" Data="M2,7 V9 M8,4 V12 M14,1 V15 M20,5 V11 M26,7 V9"/>
                     <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource AccentBrush}" Margin="0,0,8,0" Visibility="Collapsed"/>
 
                     <!-- Live 60fps 9-Bar Audio Waveform -->
                     <StackPanel x:Name="WaveBars" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="0,0,10,0">
-                        <Border x:Name="Bar1" Width="3" Height="5" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar2" Width="3" Height="7" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar3" Width="3" Height="10" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar4" Width="3" Height="13" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar5" Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar6" Width="3" Height="13" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar7" Width="3" Height="10" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar8" Width="3" Height="7" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
-                        <Border x:Name="Bar9" Width="3" Height="5" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar1" Width="3.5" Height="5" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar2" Width="3.5" Height="7" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar3" Width="3.5" Height="10" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar4" Width="3.5" Height="13" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar5" Width="3.5" Height="16" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar6" Width="3.5" Height="13" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar7" Width="3.5" Height="10" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar8" Width="3.5" Height="7" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
+                        <Border x:Name="Bar9" Width="3.5" Height="5" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1,0"/>
                     </StackPanel>
 
-                    <TextBlock x:Name="PillText"
+                    <TextBlock x:Name="PillText" TextTrimming="CharacterEllipsis" MaxWidth="300"
                                Foreground="#F3F5FA"
-                               FontSize="12.5"
+                               FontSize="14"
                                FontWeight="Medium"
                                VerticalAlignment="Center"/>
 
@@ -72,24 +73,24 @@
                                Visibility="Collapsed"
                                Foreground="#9CA3AF"
                                FontFamily="Cascadia Mono, Consolas, Segoe UI"
-                               FontSize="11.5"
+                               FontSize="13"
                                VerticalAlignment="Center"
                                Margin="8,0,0,0"/>
 
                     <!-- Recording Quick Actions (Cancel, Copy Only, Stop & Insert) -->
                     <StackPanel x:Name="QuickActionsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="10,0,-4,0">
                         <Border x:Name="QuickActionsDivider" Width="1" Height="14" Background="#2EFFFFFF" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                        <Button x:Name="CancelActionBtn" Width="22" Height="22" Style="{StaticResource IconButton}"
+                        <Button x:Name="CancelActionBtn" Width="29" Height="29" Style="{StaticResource IconButton}"
                                 ToolTip="Cancel (Esc)" PreviewMouseLeftButtonDown="CancelActionBtn_Click" Margin="0,0,2,0">
-                            <TextBlock x:Name="CancelIconText" Text="×" FontSize="14" FontWeight="SemiBold" Foreground="#D4D4D8" Margin="0,-1,0,0"/>
+                            <TextBlock x:Name="CancelIconText" Text="×" FontSize="19" FontWeight="SemiBold" Foreground="#D4D4D8" Margin="0,-1,0,0"/>
                         </Button>
-                        <Button x:Name="CopyActionBtn" Width="22" Height="22" Style="{StaticResource IconButton}"
+                        <Button x:Name="CopyActionBtn" Width="29" Height="29" Style="{StaticResource IconButton}"
                                 ToolTip="Stop &amp; copy to clipboard only" PreviewMouseLeftButtonDown="CopyActionBtn_Click" Margin="0,0,2,0">
-                            <Path x:Name="CopyIconPath" Data="M4,2 H11 V4 H13 V13 H6 V11 H4 Z M5,3 V10 H10 V3 Z" Fill="#D4D4D8" Width="11" Height="11" Stretch="Uniform"/>
+                            <Path x:Name="CopyIconPath" Data="M4,2 H11 V4 H13 V13 H6 V11 H4 Z M5,3 V10 H10 V3 Z" Fill="#D4D4D8" Width="14" Height="14" Stretch="Uniform"/>
                         </Button>
-                        <Button x:Name="StopActionBtn" Width="22" Height="22" Style="{StaticResource IconButton}"
+                        <Button x:Name="StopActionBtn" Width="29" Height="29" Style="{StaticResource IconButton}"
                                 ToolTip="Stop &amp; insert" PreviewMouseLeftButtonDown="StopActionBtn_Click">
-                            <Border Width="8" Height="8" CornerRadius="1.5" Background="{DynamicResource AccentBrush}"/>
+                            <Border Width="11" Height="11" CornerRadius="3" Background="#F45834"/>
                         </Button>
                     </StackPanel>
                 </StackPanel>
