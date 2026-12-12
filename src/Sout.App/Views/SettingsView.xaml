@@ -267,6 +267,12 @@
                                           Checked="ToggleChanged" Unchecked="ToggleChanged"/>
                                 <CheckBox x:Name="HideIdleCheck" Content="Hide floating pill when idle" FontSize="13" Margin="0,0,0,10"
                                           Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="ClickThroughIdleCheck" Content="Click-through pill when idle (never blocks clicks underneath)" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="HideFullscreenCheck" Content="Hide pill in fullscreen apps and games" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+                                <CheckBox x:Name="ShowsMeetingTimeCheck" Content="Show meeting elapsed time on the idle pill" FontSize="13" Margin="0,0,0,10"
+                                          Checked="ToggleChanged" Unchecked="ToggleChanged"/>
 
                                 <DockPanel>
                                     <Button Content="Test sound" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right"
@@ -335,6 +341,53 @@
                                           Checked="ToggleChanged" Unchecked="ToggleChanged"/>
                                 <TextBlock Text="Keeps the microphone warm in memory. Leave off if using a Bluetooth headset so stereo playback stays in high-quality A2DP mode."
                                            FontSize="11.5" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap" Margin="46,0,0,0"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Meetings Card -->
+                        <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
+                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,18,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Meetings" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,14"/>
+
+                                <DockPanel Margin="0,0,0,14">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <ComboBox x:Name="MeetingTranscriptModelCombo" Width="210" SelectionChanged="MeetingTranscriptModelCombo_SelectionChanged"/>
+                                        <Button Content="Clear" Style="{StaticResource SecondaryButton}" Margin="6,0,0,0" Padding="9,5" Click="ClearMeetingTranscriptModel_Click"/>
+                                    </StackPanel>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Transcript model" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Optional larger model for meeting audio (blank = same as dictation)" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="220"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="Summary model" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <ComboBox x:Name="MeetingSummaryModelCombo" Margin="0,5,0,0" SelectionChanged="MeetingSummaryModelCombo_SelectionChanged">
+                                            <ComboBoxItem Content="Automatic (AI Polish settings)" Tag="Automatic"/>
+                                            <ComboBoxItem Content="API endpoint model" Tag="ApiEndpoint"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock Text="API summary model ID (when API endpoint selected)" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                        <TextBox x:Name="MeetingSummaryModelBox" Padding="10,7" Margin="0,5,0,0" FontSize="13"
+                                                 Tag="e.g. google/gemini-2.5-flash" LostFocus="MeetingSummaryModelBox_LostFocus"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <DockPanel>
+                                    <ComboBox x:Name="MeetingRetentionCombo" Width="210" DockPanel.Dock="Right" SelectionChanged="MeetingRetentionCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Delete audio after transcript" Tag="UntilTranscript"/>
+                                        <ComboBoxItem Content="Keep audio 7 days" Tag="SevenDays"/>
+                                        <ComboBoxItem Content="Keep audio 30 days" Tag="ThirtyDays"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Meeting audio retention" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Old recordings are cleaned up automatically on startup and after each meeting" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -470,6 +523,17 @@
 
                                 <CheckBox x:Name="AutoUpdateCheck" Content="Check for updates automatically on startup" FontSize="13" Margin="0,0,0,12"
                                           Checked="ToggleChanged" Unchecked="ToggleChanged"/>
+
+                                <DockPanel Margin="0,0,0,12">
+                                    <ComboBox x:Name="UpdateChannelCombo" Width="210" DockPanel.Dock="Right" SelectionChanged="UpdateChannelCombo_SelectionChanged">
+                                        <ComboBoxItem Content="Stable releases only" Tag="Stable"/>
+                                        <ComboBoxItem Content="Tip (include prereleases)" Tag="Tip"/>
+                                    </ComboBox>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="Update channel" FontSize="13.5" FontWeight="Medium"/>
+                                        <TextBlock Text="Tip also offers beta/prerelease builds from GitHub Releases" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"/>
+                                    </StackPanel>
+                                </DockPanel>
 
                                 <DockPanel Margin="0,0,0,8">
                                     <Button x:Name="CheckUpdatesBtn" Content="Check now" Style="{StaticResource SecondaryButton}"

@@ -87,6 +87,7 @@ public sealed class UpdateService : IDisposable
     public async Task<UpdateCheckResult> CheckForUpdatesAsync(
         string currentVersion,
         string? repoSlug,
+        bool includePrereleases = false,
         CancellationToken cancellationToken = default)
     {
         var slug = (repoSlug ?? "").Trim().Trim('/');
@@ -101,7 +102,11 @@ public sealed class UpdateService : IDisposable
 
         try
         {
-            var url = $"https://api.github.com/repos/{slug}/releases/latest";
+            // Stable channel: /releases/latest (never a prerelease). Tip channel: scan the
+            // release list newest-first and take the first stable-or-prerelease entry.
+            var url = includePrereleases
+                ? $"https://api.github.com/repos/{slug}/releases?per_page=10"
+                : $"https://api.github.com/repos/{slug}/releases/latest";
             using var resp = await _http.GetAsync(url, cancellationToken).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
             {
@@ -115,6 +120,16 @@ public sealed class UpdateService : IDisposable
             await using var stream = await resp.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
             using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken).ConfigureAwait(false);
             var root = doc.RootElement;
+            if (includePrereleases && root.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var candidate in root.EnumerateArray())
+                {
+                    if (candidate.ValueKind != JsonValueKind.Object) continue;
+                    if (candidate.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True) continue;
+                    root = candidate.Clone();
+                    break;
+                }
+            }
 
             var tag = root.TryGetProperty("tag_name", out var tProp) ? tProp.GetString() ?? "" : "";
             var htmlUrl = root.TryGetProperty("html_url", out var uProp) ? uProp.GetString() ?? "" : "";

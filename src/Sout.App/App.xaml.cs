@@ -22,9 +22,14 @@ public partial class App : System.Windows.Application
     private TrayIconService? _trayIcon;
     private FloatingIndicatorWindow? _indicatorWindow;
     private MainWindow? _mainWindow;
+    private readonly System.Diagnostics.Stopwatch _startupWatch = System.Diagnostics.Stopwatch.StartNew();
+    private bool _firstFrameLogged;
 
     public static AppState State => ((App)Current)._state ?? throw new InvalidOperationException("AppState not initialized.");
     public bool IsDarkTheme { get; private set; } = true;
+
+    /// <summary>Writes a startup-phase timing line once the logger exists.</summary>
+    internal void LogStartup(string message) => _state?.Logger.Info("Startup", message);
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -66,6 +71,7 @@ public partial class App : System.Windows.Application
         }
 
         _state = new AppState();
+        _state.Logger.Info("Startup", $"AppState ready in {_startupWatch.ElapsedMilliseconds} ms.");
         ApplyTheme(_state.GeneralSettings.Appearance, _state.GeneralSettings.AccentColor, _state.GeneralSettings.EnableWindowsMica);
         SystemEvents.UserPreferenceChanged += OnSystemUserPreferenceChanged;
 
@@ -94,7 +100,7 @@ public partial class App : System.Windows.Application
             if (_state.GeneralSettings.OnboardingProgress != OnboardingProgress.Finished)
             {
                 var onboarding = new OnboardingWindow(_state, () => ShowMainWindow("dashboard"));
-                onboarding.Show();
+                WindowThemeHelper.ShowWithoutFlash(onboarding);
             }
             else
             {
@@ -102,11 +108,48 @@ public partial class App : System.Windows.Application
             }
         }
 
-        await _state.BootstrapAsync();
         if (!launchedBackground)
         {
-            _ = Task.Run(() => _state.PrewarmSelectedModelAsync());
+            // Let the first frame reach the screen before startup work begins, so the
+            // window never sits as a blank white surface waiting on the UI thread.
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
         }
+
+        await _state.BootstrapAsync();
+        _state.Logger.Info("Startup", $"Bootstrap finished in {_startupWatch.ElapsedMilliseconds} ms.");
+        if (!launchedBackground)
+        {
+            ScheduleModelPrewarm();
+        }
+    }
+
+    /// <summary>
+    /// Warms the selected ASR model a little after launch instead of immediately. Loading a
+    /// ~1 GB model immediately contends with the UI thread and XAML JIT, which reads as a slow
+    /// start; dictation loads the model on demand anyway, so a short delay still leaves it warm.
+    /// </summary>
+    private void ScheduleModelPrewarm()
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(15)).ConfigureAwait(false);
+                if (_state is not null)
+                    await _state.PrewarmSelectedModelAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                _state?.Logger.Warn("ModelLifecycle", $"Deferred pre-warm skipped: {ex.Message}");
+            }
+        });
+    }
+
+    private void OnMainWindowFirstFrame(object? sender, EventArgs e)
+    {
+        if (_firstFrameLogged) return;
+        _firstFrameLogged = true;
+        _state?.Logger.Info("Startup", $"Main window first frame painted in {_startupWatch.ElapsedMilliseconds} ms.");
     }
 
     private void SyncFloatingIndicatorLifecycle()
@@ -124,7 +167,7 @@ public partial class App : System.Windows.Application
             {
                 _indicatorWindow = new FloatingIndicatorWindow(_state);
                 _indicatorWindow.Closed += (_, _) => _indicatorWindow = null;
-                _indicatorWindow.Show();
+                WindowThemeHelper.ShowWithoutFlash(_indicatorWindow);
             }
         }
         else if (_indicatorWindow is not null)
@@ -146,7 +189,8 @@ public partial class App : System.Windows.Application
         {
             _mainWindow = new MainWindow(_state!);
             _mainWindow.Closed += (_, _) => _mainWindow = null;
-            _mainWindow.Show();
+            _mainWindow.ContentRendered += OnMainWindowFirstFrame;
+            WindowThemeHelper.ShowWithoutFlash(_mainWindow);
         }
         else
         {

@@ -53,9 +53,17 @@ public partial class MainWindow : Window
             _state.StateChanged -= _stateChangedHandler;
         };
 
-        LoadMicrophones();
+        // Fill the picker with a sensible label immediately; enumerating audio
+        // devices is comparatively slow, so do it after the first frame paints.
+        _loadingDevices = true;
+        MicSelectorCombo.Items.Add("System Default Microphone");
+        MicSelectorCombo.SelectedIndex = 0;
+
         NavigateTo("dashboard");
         RefreshSidebar();
+
+        Loaded += (_, _) =>
+            Dispatcher.BeginInvoke(LoadMicrophones, DispatcherPriority.Background);
     }
 
     private UserControl ResolveView(string key)

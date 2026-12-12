@@ -48,14 +48,30 @@
                                 <!-- Local Gemma Panel (Progressive Disclosure) -->
                                 <Border x:Name="LocalGemmaPanel" BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
                                         Padding="0,14,0,0" Margin="0,0,0,14">
-                                    <DockPanel>
-                                        <Button x:Name="DownloadGemmaBtn" Content="Download Gemma 4 E2B (~3.2 GB)" Style="{StaticResource SecondaryButton}"
-                                                DockPanel.Dock="Right" VerticalAlignment="Center" Click="DownloadGemmaBtn_Click"/>
-                                        <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <TextBlock Text="Local Gemma 4 E2B Instruct" FontSize="13.5" FontWeight="Medium"/>
-                                            <TextBlock x:Name="LocalGemmaStatusText" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                        </StackPanel>
-                                    </DockPanel>
+                                    <StackPanel>
+                                        <DockPanel>
+                                            <Button x:Name="DownloadGemmaBtn" Content="Download Gemma 4 E2B (~3.2 GB)" Style="{StaticResource SecondaryButton}"
+                                                    DockPanel.Dock="Right" VerticalAlignment="Center" Click="DownloadGemmaBtn_Click"/>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="Local Gemma 4 E2B Instruct" FontSize="13.5" FontWeight="Medium"/>
+                                                <TextBlock x:Name="LocalGemmaStatusText" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <DockPanel Margin="0,12,0,0">
+                                            <ComboBox x:Name="KeepAliveCombo" Width="260" DockPanel.Dock="Right"
+                                                      SelectionChanged="KeepAliveCombo_SelectionChanged">
+                                                <ComboBoxItem Content="Shut down after 5 minutes" Tag="300"/>
+                                                <ComboBoxItem Content="Shut down after 10 minutes" Tag="600"/>
+                                                <ComboBoxItem Content="Shut down after 30 minutes" Tag="1800"/>
+                                                <ComboBoxItem Content="Keep running until Sout closes" Tag="0"/>
+                                            </ComboBox>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                                                <TextBlock Text="Keep local model warm" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                <TextBlock Text="How long llama-server stays in memory after the last polish request" FontSize="12"
+                                                           Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </StackPanel>
                                 </Border>
 
                                 <!-- API Configuration Panel (Progressive Disclosure) -->

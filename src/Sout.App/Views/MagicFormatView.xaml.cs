@@ -88,6 +88,7 @@ public partial class MagicFormatView : UserControl
             ApiKeyBox.Password = existingKey;
         }
 
+        SelectKeepAlive(s.LocalKeepAliveSeconds);
         UpdateProviderPanels();
         RefreshLocalGemmaStatus();
         RenderAppPrompts();
@@ -322,6 +323,11 @@ public partial class MagicFormatView : UserControl
         s.CustomModelId = CustomModelBox.Text.Trim();
         s.ApiSystemPrompt = SystemPromptBox.Text;
         s.KeywordsRaw = VocabularyBox.Text;
+        if (KeepAliveCombo.SelectedItem is ComboBoxItem keepAlive &&
+            int.TryParse(keepAlive.Tag?.ToString(), out var keepAliveSeconds))
+        {
+            s.LocalKeepAliveSeconds = keepAliveSeconds;
+        }
 
         _state.Vault.SetSecret(LlmSettings.ApiKeyVaultKey, ApiKeyBox.Password);
         _state.SaveLlmSettings();
@@ -365,6 +371,33 @@ public partial class MagicFormatView : UserControl
     {
         if (_loading) return;
         PersistAllFields(showSavedStatus: true);
+    }
+
+    private void KeepAliveCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        PersistAllFields(showSavedStatus: true);
+    }
+
+    private void SelectKeepAlive(int seconds)
+    {
+        foreach (var item in KeepAliveCombo.Items.OfType<ComboBoxItem>())
+        {
+            if (item.Tag?.ToString() == seconds.ToString())
+            {
+                KeepAliveCombo.SelectedItem = item;
+                return;
+            }
+        }
+
+        // Preserve a value set elsewhere (config file / CLI) by showing it explicitly.
+        var custom = new ComboBoxItem
+        {
+            Content = seconds <= 0 ? "Keep running until Sout closes" : $"Shut down after {seconds / 60.0:0.#} minutes",
+            Tag = seconds.ToString()
+        };
+        KeepAliveCombo.Items.Add(custom);
+        KeepAliveCombo.SelectedItem = custom;
     }
 
     private void ResetPromptBtn_Click(object sender, RoutedEventArgs e)
