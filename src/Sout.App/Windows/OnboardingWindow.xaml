@@ -3,11 +3,11 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Welcome to Sout"
         Icon="pack://application:,,,/Assets/Sout.ico"
-        Width="660"
-        Height="560"
+        Width="720"
+        Height="620"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource AppBackgroundBrush}">
+        Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource AppBackgroundBrush}">
     <Grid Margin="36,28,36,26">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -19,59 +19,44 @@
         <DockPanel Grid.Row="0" Margin="0,0,0,18">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
                 <StackPanel x:Name="StepperDotsPanel" Orientation="Horizontal" VerticalAlignment="Center"/>
-                <TextBlock x:Name="StepIndicatorText" Text="1 / 6" FontSize="11.5"
+                <TextBlock x:Name="StepIndicatorText" Text="1 / 6" FontSize="13"
                            Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="10,0,0,0"/>
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Ellipse Width="10" Height="10" Fill="{DynamicResource AccentBrush}" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Sout" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Image Source="/Assets/icon.png" Width="40" Height="40" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+                <TextBlock Text="Sout" FontSize="27" FontWeight="Bold" VerticalAlignment="Center"/>
             </StackPanel>
         </DockPanel>
 
         <!-- Main Step Content -->
-        <StackPanel Grid.Row="1" VerticalAlignment="Center">
-            <TextBlock x:Name="StepTitle" Text="Speak freely." FontSize="25" FontWeight="SemiBold"/>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Center"><StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="StepTitle" Text="Speak freely." FontSize="34" FontWeight="Bold"/>
             <TextBlock x:Name="StepSubtitle"
                        Text="Private local dictation for Windows. Hold a key, speak, and your words appear where your cursor is."
-                       FontSize="13.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,18"/>
+                       FontSize="14" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,6,0,18"/>
 
             <!-- Step 0: Welcome Highlights -->
-            <UniformGrid x:Name="WelcomeCardsPanel" Columns="3" Visibility="Collapsed" Margin="0,2,0,8">
-                <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                        BorderThickness="1" CornerRadius="10" Padding="14" Margin="0,0,8,0">
-                    <StackPanel>
-                        <TextBlock Text="100% Local" FontSize="13.5" FontWeight="SemiBold"/>
-                        <TextBlock Text="Speech models run offline on your PC. No cloud account or audio uploads."
-                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" LineHeight="17"/>
+            <Border x:Name="WelcomeCardsPanel" Background="#FFDA48" CornerRadius="18" Padding="24" Visibility="Collapsed">
+                <Grid>
+                    <Image Source="/Assets/voice.png" Height="148" HorizontalAlignment="Right" Margin="0,-8,-24,-8"/>
+                    <StackPanel VerticalAlignment="Center" TextElement.Foreground="#20201D" MaxWidth="360" HorizontalAlignment="Left">
+                        <TextBlock Text="Try voice typing" FontWeight="Bold" FontSize="23" Margin="0,0,0,12"/>
+                        <TextBlock Text="1.  Click in a text box." FontSize="15"/>
+                        <TextBlock x:Name="WelcomeKey" FontWeight="SemiBold" FontSize="15" Margin="0,7" TextWrapping="Wrap"/>
+                        <TextBlock Text="3.  Release to type your words." FontSize="15"/>
                     </StackPanel>
-                </Border>
-                <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                        BorderThickness="1" CornerRadius="10" Padding="14" Margin="4,0,4,0">
-                    <StackPanel>
-                        <TextBlock Text="Any App" FontSize="13.5" FontWeight="SemiBold"/>
-                        <TextBlock Text="Dictate directly into VS Code, Slack, Word, browsers, and terminals."
-                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" LineHeight="17"/>
-                    </StackPanel>
-                </Border>
-                <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                        BorderThickness="1" CornerRadius="10" Padding="14" Margin="8,0,0,0">
-                    <StackPanel>
-                        <TextBlock Text="Smart Polish" FontSize="13.5" FontWeight="SemiBold"/>
-                        <TextBlock Text="Optional AI Polish, offline snippets, and dual-track meeting notes."
-                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,5,0,0" LineHeight="17"/>
-                    </StackPanel>
-                </Border>
-            </UniformGrid>
+                </Grid>
+            </Border>
 
             <!-- Step 1: Language Picker Panel -->
             <Border x:Name="LanguagePickerCard" Visibility="Collapsed"
                     Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                     BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,8">
                 <StackPanel>
-                    <TextBlock Text="Select the languages you dictate in (used to score and recommend speech models):"
-                               FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <TextBlock Text="Select one or more languages."
+                               FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
                     <WrapPanel x:Name="LanguageChipsPanel" Orientation="Horizontal"/>
-                    <TextBlock x:Name="SelectedLanguagesSummary" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,0"/>
+                    <TextBlock x:Name="SelectedLanguagesSummary" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,10,0,0"/>
                 </StackPanel>
             </Border>
 
@@ -82,7 +67,7 @@
                 <StackPanel>
                     <StackPanel x:Name="RecommendedModelsPanel"/>
                     <StackPanel x:Name="DownloadProgressPanel" Visibility="Collapsed" Margin="0,10,0,0">
-                        <TextBlock x:Name="DownloadStageText" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
+                        <TextBlock x:Name="DownloadStageText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,5"/>
                         <ProgressBar x:Name="OnboardingDownloadProgress" Height="5" Minimum="0" Maximum="1"/>
                     </StackPanel>
                 </StackPanel>
@@ -96,8 +81,8 @@
                     <!-- Compact Mic Check Row -->
                     <DockPanel Margin="0,0,0,10">
                         <Button x:Name="MicTestBtn" Content="Test mic" Style="{StaticResource SecondaryButton}"
-                                DockPanel.Dock="Right" Padding="10,4" FontSize="12" Margin="8,0,0,0" Click="MicTestBtn_Click"/>
-                        <ComboBox x:Name="MicSelectorCombo" MinHeight="28" Padding="8,4" FontSize="12.5"
+                                DockPanel.Dock="Right" Padding="10,4" FontSize="13" Margin="8,0,0,0" Click="MicTestBtn_Click"/>
+                        <ComboBox x:Name="MicSelectorCombo" MinHeight="28" Padding="8,4" FontSize="13"
                                   SelectionChanged="MicSelectorCombo_SelectionChanged"/>
                     </DockPanel>
                     <Grid Margin="0,0,0,12">
@@ -113,15 +98,15 @@
                             BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
                         <DockPanel>
                             <Button Content="Pick a model" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right"
-                                    Padding="10,4" FontSize="12" Margin="10,0,0,0" Click="GoToModelPicker_Click"/>
+                                    Padding="10,4" FontSize="13" Margin="10,0,0,0" Click="GoToModelPicker_Click"/>
                             <TextBlock Text="No speech model downloaded yet. Pick one now to try live dictation, or continue and download later."
-                                       FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                       FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>
                     </Border>
 
                     <!-- Live Practice Area (shown when a model is ready) -->
                     <StackPanel x:Name="PracticeInputArea">
-                        <TextBlock Text="Try saying: &quot;Send the report by Friday morning.&quot;" FontSize="12.5"
+                        <TextBlock Text="Try saying: &quot;Send the report by Friday morning.&quot;" FontSize="13"
                                    Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,6"/>
                         <TextBox x:Name="PracticeOutputBox" Height="62" AcceptsReturn="True" TextWrapping="Wrap" Padding="9,7"
                                  Tag="Your live practice transcript will appear here…"
@@ -142,10 +127,10 @@
                     <StackPanel>
                         <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1,1,1,2.5" CornerRadius="6" Padding="10,4" HorizontalAlignment="Left">
-                            <TextBlock x:Name="ShortcutHoldKeyText" Text="Right Ctrl" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ShortcutHoldKeyText" Text="Right Ctrl" FontSize="13" FontWeight="SemiBold"/>
                         </Border>
-                        <TextBlock Text="Hold to dictate" FontSize="13.5" FontWeight="SemiBold" Margin="0,9,0,2"/>
-                        <TextBlock Text="Hold in any app, speak naturally, and release to insert." FontSize="12"
+                        <TextBlock Text="Hold to dictate" FontSize="14" FontWeight="SemiBold" Margin="0,9,0,2"/>
+                        <TextBlock Text="Hold in any app, speak naturally, and release to insert." FontSize="13"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -154,10 +139,10 @@
                     <StackPanel>
                         <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1,1,1,2.5" CornerRadius="6" Padding="10,4" HorizontalAlignment="Left">
-                            <TextBlock x:Name="ShortcutHandsFreeText" Text="Double-tap" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ShortcutHandsFreeText" Text="Double-tap" FontSize="13" FontWeight="SemiBold"/>
                         </Border>
-                        <TextBlock Text="Hands-free mode" FontSize="13.5" FontWeight="SemiBold" Margin="0,9,0,2"/>
-                        <TextBlock Text="Double-tap your hotkey (or click the floating pill) for longer notes." FontSize="12"
+                        <TextBlock Text="Hands-free mode" FontSize="14" FontWeight="SemiBold" Margin="0,9,0,2"/>
+                        <TextBlock Text="Use this shortcut for longer notes without holding a key." FontSize="13"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -166,10 +151,10 @@
                     <StackPanel>
                         <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1,1,1,2.5" CornerRadius="6" Padding="10,4" HorizontalAlignment="Left">
-                            <TextBlock x:Name="ShortcutPasteKeyText" Text="Ctrl+Alt+V" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="ShortcutPasteKeyText" Text="Ctrl+Alt+V" FontSize="13" FontWeight="SemiBold"/>
                         </Border>
-                        <TextBlock Text="Paste last transcript" FontSize="13.5" FontWeight="SemiBold" Margin="0,9,0,2"/>
-                        <TextBlock Text="Re-insert your most recent dictation anywhere at any time." FontSize="12"
+                        <TextBlock Text="Paste last transcript" FontSize="14" FontWeight="SemiBold" Margin="0,9,0,2"/>
+                        <TextBlock Text="Re-insert your most recent dictation anywhere at any time." FontSize="13"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -178,10 +163,10 @@
                     <StackPanel>
                         <Border Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                                 BorderThickness="1,1,1,2.5" CornerRadius="6" Padding="10,4" HorizontalAlignment="Left">
-                            <TextBlock Text="Esc" FontSize="12" FontWeight="SemiBold"/>
+                            <TextBlock Text="Esc" FontSize="13" FontWeight="SemiBold"/>
                         </Border>
-                        <TextBlock Text="Cancel recording" FontSize="13.5" FontWeight="SemiBold" Margin="0,9,0,2"/>
-                        <TextBlock Text="Press Esc while speaking to discard without pasting." FontSize="12"
+                        <TextBlock Text="Cancel recording" FontSize="14" FontWeight="SemiBold" Margin="0,9,0,2"/>
+                        <TextBlock Text="Press Esc while speaking to discard without pasting." FontSize="13"
                                    Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
@@ -192,30 +177,31 @@
                 <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                         BorderThickness="1" CornerRadius="9" Padding="14,11" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="Meetings" FontSize="13.5" FontWeight="SemiBold"/>
-                        <TextBlock Text="Record both your microphone and system audio with live You / Them meters and Markdown notes."
-                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <TextBlock Text="Meetings" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="Record calls and find what people said in a searchable transcript."
+                                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                         BorderThickness="1" CornerRadius="9" Padding="14,11" Margin="0,0,0,8">
                     <StackPanel>
-                        <TextBlock Text="AI Polish &amp; Voice Snippets" FontSize="13.5" FontWeight="SemiBold"/>
+                        <TextBlock Text="Writing tools" FontSize="14" FontWeight="SemiBold"/>
                         <TextBlock Text="Optional AI polish per app, instant offline voice snippets, and custom pronunciation rules."
-                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Border>
                 <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
                         BorderThickness="1" CornerRadius="9" Padding="14,11">
                     <StackPanel>
-                        <TextBlock Text="Scored Speech Models" FontSize="13.5" FontWeight="SemiBold"/>
-                        <TextBlock Text="Compare local GGUF and ONNX engines by FLEURS accuracy, speed, and RAM usage anytime."
-                                   FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <TextBlock Text="Speech setup" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Text="Try a different speech model if you want more speed or accuracy."
+                                   FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                     </StackPanel>
                 </Border>
             </StackPanel>
         </StackPanel>
 
+        </ScrollViewer>
         <!-- Footer Buttons -->
         <DockPanel Grid.Row="2" Margin="0,12,0,0">
             <Button x:Name="BackBtn" Content="Back" Style="{StaticResource SecondaryButton}"

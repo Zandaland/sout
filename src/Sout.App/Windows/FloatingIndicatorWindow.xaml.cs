@@ -50,26 +50,26 @@ public partial class FloatingIndicatorWindow : Window
     private static readonly SolidColorBrush EditAmberBrush = Frozen(0xFF, 0xD9, 0x77, 0x06);
 
     // Dark theme pill palette
-    private static readonly SolidColorBrush DarkBgHover = Frozen(0xF2, 0x10, 0x14, 0x1E);
-    private static readonly SolidColorBrush DarkBgIdle = Frozen(0x98, 0x10, 0x14, 0x1E);
-    private static readonly SolidColorBrush DarkBgListening = Frozen(0xF4, 0x14, 0x14, 0x13);
+    private static readonly SolidColorBrush DarkBgHover = Frozen(0xFF, 0x24, 0x24, 0x21);
+    private static readonly SolidColorBrush DarkBgIdle = Frozen(0xFA, 0x20, 0x20, 0x1D);
+    private static readonly SolidColorBrush DarkBgListening = Frozen(0xFF, 0x24, 0x24, 0x21);
     private static readonly SolidColorBrush DarkBgListeningEdit = Frozen(0xF4, 0x1F, 0x1A, 0x14);
-    private static readonly SolidColorBrush DarkBgNotice = Frozen(0xF4, 0x12, 0x16, 0x22);
-    private static readonly SolidColorBrush DarkBgPreview = Frozen(0xEE, 0x0F, 0x13, 0x1C);
+    private static readonly SolidColorBrush DarkBgNotice = Frozen(0xFF, 0x24, 0x24, 0x21);
+    private static readonly SolidColorBrush DarkBgPreview = Frozen(0xFF, 0x24, 0x24, 0x21);
     private static readonly SolidColorBrush DarkBorderSubtle = Frozen(0x36, 0xFF, 0xFF, 0xFF);
     private static readonly SolidColorBrush DarkTextPrimary = Frozen(0xFF, 0xF3, 0xF5, 0xFA);
-    private static readonly SolidColorBrush DarkTextMuted = Frozen(0xFF, 0x9C, 0xA3, 0xAF);
+    private static readonly SolidColorBrush DarkTextMuted = Frozen(0xFF, 0xDD, 0xDA, 0xCE);
     private static readonly SolidColorBrush DarkIconMuted = Frozen(0xFF, 0xD4, 0xD4, 0xD8);
     private static readonly SolidColorBrush DarkDivider = Frozen(0x2E, 0xFF, 0xFF, 0xFF);
 
     // Light theme pill palette (Gallery Paper)
-    private static readonly SolidColorBrush LightBgHover = Frozen(0xF5, 0xFA, 0xF8, 0xF4);
-    private static readonly SolidColorBrush LightBgIdle = Frozen(0xB8, 0xEF, 0xEC, 0xE6);
-    private static readonly SolidColorBrush LightBgListening = Frozen(0xF7, 0xFF, 0xFF, 0xFF);
+    private static readonly SolidColorBrush LightBgHover = Frozen(0xFF, 0xFF, 0xFA, 0xE8);
+    private static readonly SolidColorBrush LightBgIdle = Frozen(0xFA, 0x20, 0x20, 0x1D);
+    private static readonly SolidColorBrush LightBgListening = Frozen(0xFF, 0xFF, 0xFA, 0xE8);
     private static readonly SolidColorBrush LightBgListeningEdit = Frozen(0xF7, 0xFE, 0xF7, 0xEC);
-    private static readonly SolidColorBrush LightBgNotice = Frozen(0xF7, 0xFA, 0xF8, 0xF4);
-    private static readonly SolidColorBrush LightBgPreview = Frozen(0xF4, 0xFF, 0xFF, 0xFF);
-    private static readonly SolidColorBrush LightBorderSubtle = Frozen(0x28, 0x14, 0x14, 0x13);
+    private static readonly SolidColorBrush LightBgNotice = Frozen(0xFF, 0xFF, 0xFA, 0xE8);
+    private static readonly SolidColorBrush LightBgPreview = Frozen(0xFF, 0xFF, 0xFA, 0xE8);
+    private static readonly SolidColorBrush LightBorderSubtle = Frozen(0x50, 0x20, 0x20, 0x1D);
     private static readonly SolidColorBrush LightTextPrimary = Frozen(0xFF, 0x14, 0x14, 0x13);
     private static readonly SolidColorBrush LightTextMuted = Frozen(0xFF, 0x5A, 0x59, 0x55);
     private static readonly SolidColorBrush LightIconMuted = Frozen(0xFF, 0x5A, 0x59, 0x55);
@@ -487,6 +487,10 @@ public partial class FloatingIndicatorWindow : Window
         var ind = _state.Indicator;
         bool hasMeeting = _state.ActiveMeeting is not null;
 
+        bool resting = ind.Kind == IndicatorKind.Idle && !hasMeeting && !_isHovered;
+        RestWave.Visibility = resting ? Visibility.Visible : Visibility.Collapsed;
+        PillMark.Visibility = resting ? Visibility.Collapsed : Visibility.Visible;
+        PillText.MaxWidth = 300;
         bool needMeetingTick = hasMeeting && ind.Kind == IndicatorKind.Idle && _state.GeneralSettings.ShowsMeetingTime;
         if (needMeetingTick && !_meetingTimer.IsEnabled) _meetingTimer.Start();
         else if (!needMeetingTick && _meetingTimer.IsEnabled) _meetingTimer.Stop();
@@ -513,14 +517,14 @@ public partial class FloatingIndicatorWindow : Window
             PillBorder.Visibility = Visibility.Visible;
             if (_isHovered)
             {
-                AnimatePillGeometry(32, 178, 16);
+                AnimatePillGeometry(44, 196, 22);
                 PillBorder.Background = bgHover;
                 PillBorder.BorderBrush = ResolveAccentBrush();
-                PillText.Text = $"Click or hold {_state.GeneralSettings.Hotkeys.Dictation.DisplayString}";
+                PillText.Text = $"Click to talk or hold {_state.GeneralSettings.Hotkeys.Dictation.DisplayString}";
             }
             else
             {
-                AnimatePillGeometry(7, 72, 3.5);
+                AnimatePillGeometry(26, 72, 13);
                 PillBorder.Background = bgIdle;
                 PillBorder.BorderBrush = borderSubtle;
                 PillText.Text = "";
@@ -530,7 +534,7 @@ public partial class FloatingIndicatorWindow : Window
 
         UpdateClickThrough(false);
         PillBorder.Visibility = Visibility.Visible;
-        AnimatePillGeometry(34, 132, 17);
+        AnimatePillGeometry(46, 148, 23);
         PillBorder.BorderBrush = borderSubtle;
 
         if (ind.Kind == IndicatorKind.Idle && hasMeeting)
@@ -565,9 +569,10 @@ public partial class FloatingIndicatorWindow : Window
                 foreach (var bar in _waveBarControls) bar.Background = waveBrush;
                 WaveBars.Visibility = Visibility.Visible;
                 ElapsedText.Visibility = Visibility.Visible;
+                PillText.MaxWidth = (isManual || _isHovered) ? 144 : 238;
                 QuickActionsPanel.Visibility = (isManual || _isHovered) ? Visibility.Visible : Visibility.Collapsed;
                 StatusDot.Visibility = Visibility.Collapsed;
-                PillBorder.BorderBrush = waveBrush;
+                PillBorder.BorderBrush = borderSubtle;
                 PillBorder.Background = isEdit ? bgListeningEdit : bgListening;
                 if (isEdit)
                 {

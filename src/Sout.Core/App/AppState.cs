@@ -169,7 +169,13 @@ public sealed class AppState : IDisposable
             // Keep the active speech model warm in GPU/RAM when minimizing to tray;
             // the configured ModelUnloadTimeout handles idle unloading cleanly.
             GeneralSettings.UnloadModelOnTrayMinimize = false;
-            GeneralSettings.SettingsVersion = 3;
+        }
+        if (GeneralSettings.SettingsVersion is null or < 4)
+        {
+            // Older profiles saved Vermilion even when the user never picked a color.
+            if (GeneralSettings.AccentColor == AppAccentColor.Vermilion)
+                GeneralSettings.AccentColor = GeneralSettings.DefaultAccent;
+            GeneralSettings.SettingsVersion = 4;
             GeneralSettingsStore.Save(GeneralSettings);
         }
         LlmSettings = LlmSettingsStore.Load();

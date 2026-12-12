@@ -92,30 +92,34 @@ public partial class TranscriptsView : UserControl
         return $"{items.Count}|{latest?.Id}|{latest?.Text?.Length}|{latest?.WasLlmPolished}|{SearchBox.Text}|{_selectedAppFilter}|{_state.Transcription.LoadedModel?.Id}|{_state.GeneralSettings.Hotkeys.Dictation.DisplayString}";
     }
 
+    private void Workspace_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool compact = e.NewSize.Height < 540;
+        Bird.Height = compact ? 126 : 174;
+        VoicePanel.Padding = new Thickness(28, compact ? 14 : 24, 28, compact ? 14 : 24);
+        VoicePanel.Margin = new Thickness(0, 0, 0, compact ? 14 : 26);
+        GuideTitle.FontSize = compact ? 25 : 34;
+        GuideBody.Margin = new Thickness(0, 4, 0, compact ? 10 : 18);
+    }
+
     private void UpdateDictateButton()
     {
-        if (_state.Phase == AppPhase.Recording)
+        var key = _state.GeneralSettings.Hotkeys.Dictation.DisplayString;
+        (GuideTitle.Text, GuideBody.Text, RecordNowLabel.Text, ActionGlyph.Text) = _state.Phase switch
         {
-            RecordNowLabel.Text = "Stop";
-            RecordNowDot.Visibility = Visibility.Visible;
-            RecordNowBtn.IsEnabled = true;
-            RecordNowBtn.SetResourceReference(Control.BackgroundProperty, "DangerBrush");
-        }
-        else if (_state.Phase == AppPhase.Transcribing)
-        {
-            RecordNowLabel.Text = "Transcribing…";
-            RecordNowDot.Visibility = Visibility.Collapsed;
-            RecordNowBtn.IsEnabled = false;
-            RecordNowBtn.SetResourceReference(Control.BackgroundProperty, "AccentBrush");
-        }
-        else
-        {
-            RecordNowLabel.Text = "Dictate";
-            RecordNowDot.Visibility = Visibility.Collapsed;
-            RecordNowBtn.IsEnabled = true;
-            RecordNowBtn.SetResourceReference(Control.BackgroundProperty, "AccentBrush");
-        }
+            AppPhase.NeedsModel => ("Set up voice typing", "Choose a language and download a speech model. After that, you can dictate offline.", "Set up speech", "\uE896"),
+            AppPhase.Error => ("Speech needs attention", "Check your microphone and speech settings before trying again.", "Check speech setup", "\uE713"),
+            AppPhase.DownloadingModel => ("Downloading speech files", "You can keep using your computer while Sout gets ready.", "View progress", "\uE896"),
+            AppPhase.Recording => ("Listening...", "Speak naturally. Stop when you're done, or press Esc to cancel.", "Stop recording", "\uE71A"),
+            AppPhase.Transcribing => ("Turning speech into text", "Your words will be ready in a moment.", "Working...", "\uE823"),
+            AppPhase.Ready => ("Type with your voice", $"Click in any text box. Hold {key} to speak, then release to type.", "Start dictation", "\uE720"),
+            _ => ("Getting ready", "Sout is starting up speech recognition on this PC.", "Please wait...", "\uE823")
+        };
+        RecordNowBtn.IsEnabled = _state.Phase is AppPhase.Ready or AppPhase.NeedsModel or AppPhase.Error or AppPhase.DownloadingModel or AppPhase.Recording;
     }
+
+    private void Activity_Click(object sender, RoutedEventArgs e) => ActivityPopup.IsOpen = true;
+    private void CloseActivity_Click(object sender, RoutedEventArgs e) => ActivityPopup.IsOpen = false;
 
     private void RefreshAppFilterOptions()
     {
@@ -301,7 +305,7 @@ public partial class TranscriptsView : UserControl
             var header = new TextBlock
             {
                 Text = group.Header,
-                FontSize = 11,
+                FontSize = 13,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(8, 14, 0, 6)
             };
@@ -339,8 +343,8 @@ public partial class TranscriptsView : UserControl
         {
             CornerRadius = new CornerRadius(12),
             BorderThickness = new Thickness(1),
-            Padding = new Thickness(32, 34, 32, 34),
-            Margin = new Thickness(0, 16, 0, 0),
+            Padding = new Thickness(20, 34, 20, 34),
+            Margin = new Thickness(0, 2, 0, 0),
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
         card.SetResourceReference(Border.BackgroundProperty, "CardBackgroundBrush");
@@ -358,7 +362,7 @@ public partial class TranscriptsView : UserControl
             Height = 44,
             CornerRadius = new CornerRadius(22),
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 0, 0, 14)
+            Margin = new Thickness(0, 0, 16, 0)
         };
         iconWrap.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
         var iconPath = new System.Windows.Shapes.Path
@@ -375,11 +379,14 @@ public partial class TranscriptsView : UserControl
         };
         iconPath.SetResourceReference(Shape.StrokeProperty, "AccentBrush");
         iconWrap.Child = iconPath;
-        stack.Children.Add(iconWrap);
+        var content = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+        iconWrap.Margin = new Thickness(0, 0, 0, 12);
+        content.Children.Add(iconWrap);
+        content.Children.Add(stack);
 
         var title = new TextBlock
         {
-            Text = isFiltered ? "No matching transcripts" : "Ready when you are",
+            Text = isFiltered ? "No matching transcripts" : "No dictations yet",
             FontSize = 16,
             FontWeight = FontWeights.SemiBold,
             HorizontalAlignment = HorizontalAlignment.Center
@@ -416,61 +423,17 @@ public partial class TranscriptsView : UserControl
         }
         else
         {
-            var promptRow = new StackPanel
+            var hint = new TextBlock
             {
-                Orientation = Orientation.Horizontal,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Margin = new Thickness(0, 8, 0, 18)
+                Text = "Your recordings will appear here as text you can edit and copy.",
+                TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center,
+                FontSize = 14, Margin = new Thickness(0, 6, 0, 0)
             };
-
-            var before = new TextBlock { Text = "Hold ", FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
-            before.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-
-            var keycapText = new TextBlock
-            {
-                Text = _state.GeneralSettings.Hotkeys.Dictation.DisplayString,
-                FontSize = 12,
-                FontWeight = FontWeights.SemiBold
-            };
-            keycapText.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimaryBrush");
-
-            var keycap = new Border
-            {
-                Child = keycapText,
-                CornerRadius = new CornerRadius(5),
-                BorderThickness = new Thickness(1, 1, 1, 2),
-                Padding = new Thickness(8, 2.5, 8, 2.5),
-                Margin = new Thickness(3, 0, 3, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            keycap.SetResourceReference(Border.BackgroundProperty, "AppBackgroundBrush");
-            keycap.SetResourceReference(Border.BorderBrushProperty, "BorderSubtleBrush");
-
-            var after = new TextBlock { Text = " anywhere to speak.", FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
-            after.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
-
-            promptRow.Children.Add(before);
-            promptRow.Children.Add(keycap);
-            promptRow.Children.Add(after);
-            stack.Children.Add(promptRow);
-
-            var startBtn = new Button
-            {
-                Content = _state.Transcription.LoadedModel is not null ? "Start dictating" : "Choose a speech model",
-                Style = (Style)FindResource("PrimaryButton"),
-                HorizontalAlignment = HorizontalAlignment.Center
-            };
-            startBtn.Click += (_, _) =>
-            {
-                if (_state.Transcription.LoadedModel is not null)
-                    _state.ToggleManualDictation();
-                else if (Window.GetWindow(this) is Sout.App.Windows.MainWindow mw)
-                    mw.NavigateTo("models");
-            };
-            stack.Children.Add(startBtn);
+            hint.SetResourceReference(TextBlock.ForegroundProperty, "TextSecondaryBrush");
+            stack.Children.Add(hint);
         }
 
-        card.Child = stack;
+        card.Child = content;
         return card;
     }
 
@@ -484,7 +447,7 @@ public partial class TranscriptsView : UserControl
         var timeText = new TextBlock
         {
             Text = item.CreatedAt.LocalDateTime.ToString("h:mm tt"),
-            FontSize = 11.5,
+            FontSize = 13,
             VerticalAlignment = VerticalAlignment.Top,
             Margin = new Thickness(0, 3, 0, 0)
         };
@@ -497,7 +460,7 @@ public partial class TranscriptsView : UserControl
         var textBlock = new TextBlock
         {
             Text = item.Text,
-            FontSize = 13.5,
+            FontSize = 15,
             LineHeight = 20,
             TextWrapping = TextWrapping.Wrap
         };
@@ -516,7 +479,7 @@ public partial class TranscriptsView : UserControl
             var copyRawBtn = new Button
             {
                 Content = "Copy raw",
-                FontSize = 11,
+                FontSize = 13,
                 Cursor = Cursors.Hand,
                 Background = Brushes.Transparent,
                 BorderThickness = new Thickness(0),
@@ -535,7 +498,7 @@ public partial class TranscriptsView : UserControl
 
             var rawLabel = new TextBlock
             {
-                Text = "RAW TRANSCRIPT",
+                Text = "Original words",
                 FontSize = 10,
                 FontWeight = FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center
@@ -604,7 +567,7 @@ public partial class TranscriptsView : UserControl
             var metaText = new TextBlock
             {
                 Text = string.Join(" · ", metaParts),
-                FontSize = 11,
+                FontSize = 13,
                 VerticalAlignment = VerticalAlignment.Center
             };
             metaText.SetResourceReference(TextBlock.ForegroundProperty, "TextMutedBrush");
@@ -924,5 +887,11 @@ public partial class TranscriptsView : UserControl
 
     private void SparklineCanvas_MouseLeave(object sender, MouseEventArgs e) => RenderSparkline();
 
-    private void RecordNowBtn_Click(object sender, RoutedEventArgs e) => _state.ToggleManualDictation();
+    private void RecordNowBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_state.Phase is AppPhase.NeedsModel or AppPhase.Error or AppPhase.DownloadingModel)
+            (Window.GetWindow(this) as Windows.MainWindow)?.NavigateTo("models");
+        else
+            _state.ToggleManualDictation();
+    }
 }

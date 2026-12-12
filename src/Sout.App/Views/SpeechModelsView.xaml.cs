@@ -112,7 +112,7 @@ public partial class SpeechModelsView : UserControl
         {
             ramState = "Loaded in RAM";
             HeroStatusDot.SetResourceReference(Shape.FillProperty, "SuccessBrush");
-            HeroRamActionBtn.Content = "Unload RAM";
+            HeroRamActionBtn.Content = "Free up memory";
             HeroRamActionBtn.Tag = "unload";
             HeroRamActionBtn.Visibility = Visibility.Visible;
             HeroRamActionBtn.IsEnabled = !busy;
@@ -127,7 +127,7 @@ public partial class SpeechModelsView : UserControl
         {
             ramState = "Unloaded (reloads automatically when you dictate)";
             HeroStatusDot.SetResourceReference(Shape.FillProperty, "TextMutedBrush");
-            HeroRamActionBtn.Content = "Load into RAM";
+            HeroRamActionBtn.Content = "Keep ready";
             HeroRamActionBtn.Tag = "load";
             HeroRamActionBtn.Visibility = Visibility.Visible;
             HeroRamActionBtn.IsEnabled = !busy;

@@ -175,6 +175,21 @@ public sealed class MeetingStore
     public string GetYouWavPath(Guid id) => Path.Combine(GetMeetingFolder(id), "you.wav");
     public string GetThemWavPath(Guid id) => Path.Combine(GetMeetingFolder(id), "them.wav");
 
+    public HashSet<Guid> LoadHighlights(Guid id)
+    {
+        var path = Path.Combine(GetMeetingFolder(id), "highlights.json");
+        if (!File.Exists(path)) return new();
+        try { return JsonSerializer.Deserialize<HashSet<Guid>>(File.ReadAllText(path)) ?? new(); }
+        catch (JsonException) { return new(); }
+    }
+
+    public void SaveHighlights(Guid id, HashSet<Guid> highlights)
+    {
+        var path = Path.Combine(GetMeetingFolder(id), "highlights.json");
+        File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(highlights));
+        File.Move(path + ".tmp", path, overwrite: true);
+    }
+
     public void SaveRecord(MeetingRecord record)
     {
         var dir = GetMeetingFolder(record.Id);

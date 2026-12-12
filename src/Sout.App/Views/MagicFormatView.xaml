@@ -1,8 +1,8 @@
 <UserControl x:Class="Sout.App.Views.MagicFormatView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Background="{DynamicResource AppBackgroundBrush}">
-    <Grid Margin="36,28,36,24">
+             Foreground="{DynamicResource TextPrimaryBrush}" Background="{DynamicResource AppBackgroundBrush}">
+    <Grid Margin="32,24,32,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -11,14 +11,14 @@
         <!-- Page Header -->
         <DockPanel Grid.Row="0" Margin="0,0,0,18">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                <TextBlock x:Name="AutoSaveStatusText" Text="" FontSize="12"
+                <TextBlock x:Name="AutoSaveStatusText" Text="" FontSize="13"
                            Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" Margin="0,0,14,0"/>
-                <CheckBox x:Name="EnableMagicFormatCheck" Content="Enabled" FontSize="13.5" FontWeight="Medium"
+                <CheckBox x:Name="EnableMagicFormatCheck" Content="AI polish" FontSize="14" FontWeight="Medium"
                           VerticalAlignment="Center" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
             </StackPanel>
             <StackPanel>
-                <TextBlock Text="AI Polish" FontSize="24" FontWeight="SemiBold"/>
-                <TextBlock Text="Optional AI cleanup for punctuation, self-corrections, per-app tone, offline snippets, and vocabulary."
+                <TextBlock Text="Writing tools" FontSize="34" FontWeight="Bold"/>
+                <TextBlock Text="Choose how Sout writes, from punctuation to personal vocabulary."
                            FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,4,0,0"/>
             </StackPanel>
         </DockPanel>
@@ -26,22 +26,22 @@
         <!-- 4 Focused Tabs -->
         <TabControl Grid.Row="1" Background="Transparent" BorderThickness="0">
             <!-- Tab 1: Engine & Prompt -->
-            <TabItem Header="Engine &amp; Prompt">
+            <TabItem Header="AI polish">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="740" HorizontalAlignment="Left" Margin="0,16,0,24">
+                    <StackPanel Margin="0,16,0,24">
                         <!-- Provider -->
                         <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,0,0,18">
+                                BorderThickness="1" CornerRadius="16" Padding="22,20" Margin="0,0,0,18">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,14">
                                     <ComboBox x:Name="ProviderCombo" Width="260" DockPanel.Dock="Right" SelectionChanged="ProviderCombo_SelectionChanged">
-                                        <ComboBoxItem Content="Automatic (Local Gemma → API)" Tag="Automatic"/>
-                                        <ComboBoxItem Content="Local Gemma 4 E2B (Offline)" Tag="LocalGemma"/>
-                                        <ComboBoxItem Content="OpenAI-compatible API" Tag="OpenAiCompatible"/>
+                                        <ComboBoxItem Content="Automatic (try this PC first)" Tag="Automatic"/>
+                                        <ComboBoxItem Content="This PC only (offline)" Tag="LocalGemma"/>
+                                        <ComboBoxItem Content="Cloud service" Tag="OpenAiCompatible"/>
                                     </ComboBox>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Formatter engine" FontSize="13.5" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Choose local offline Gemma or any OpenAI-compatible endpoint" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        <TextBlock Text="Where to polish text" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Choose offline to keep text on this PC." FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
 
@@ -50,11 +50,11 @@
                                         Padding="0,14,0,0" Margin="0,0,0,14">
                                     <StackPanel>
                                         <DockPanel>
-                                            <Button x:Name="DownloadGemmaBtn" Content="Download Gemma 4 E2B (~3.2 GB)" Style="{StaticResource SecondaryButton}"
+                                            <Button x:Name="DownloadGemmaBtn" Content="Download for offline use (~3.2 GB)" Style="{StaticResource SecondaryButton}"
                                                     DockPanel.Dock="Right" VerticalAlignment="Center" Click="DownloadGemmaBtn_Click"/>
                                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                                <TextBlock Text="Local Gemma 4 E2B Instruct" FontSize="13.5" FontWeight="Medium"/>
-                                                <TextBlock x:Name="LocalGemmaStatusText" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                                <TextBlock Text="Offline writing assistant" FontSize="14" FontWeight="Medium"/>
+                                                <TextBlock x:Name="LocalGemmaStatusText" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </DockPanel>
                                         <DockPanel Margin="0,12,0,0">
@@ -66,8 +66,8 @@
                                                 <ComboBoxItem Content="Keep running until Sout closes" Tag="0"/>
                                             </ComboBox>
                                             <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-                                                <TextBlock Text="Keep local model warm" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
-                                                <TextBlock Text="How long llama-server stays in memory after the last polish request" FontSize="12"
+                                                <TextBlock Text="Free up memory" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                <TextBlock Text="How long to keep AI ready after each use" FontSize="13"
                                                            Foreground="{DynamicResource TextMutedBrush}" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </DockPanel>
@@ -76,9 +76,11 @@
 
                                 <!-- API Configuration Panel (Progressive Disclosure) -->
                                 <StackPanel x:Name="ApiConfigPanel">
+                                    <TextBlock Text="If you connect a cloud service, Sout may send it your dictated text. Choose “This PC only” to keep text offline." TextWrapping="Wrap" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                                    <Expander Header="Cloud connection settings" Foreground="{DynamicResource TextPrimaryBrush}" FontSize="14">
                                     <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
                                         <StackPanel>
-                                            <TextBlock Text="API endpoint URL" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock Text="API endpoint URL" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                             <TextBox x:Name="EndpointBox" Padding="10,7" Margin="0,5,0,12" FontSize="13"
                                                      Tag="https://generativelanguage.googleapis.com/v1beta/openai/"
                                                      TextChanged="AutoSaveField_Changed" LostFocus="AutoSaveField_LostFocus"/>
@@ -89,7 +91,7 @@
                                                     <ColumnDefinition Width="*"/>
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                                    <TextBlock Text="Model preset" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <TextBlock Text="Model preset" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                     <ComboBox x:Name="ModelPresetCombo" Margin="0,5,0,0" SelectionChanged="ModelPresetCombo_SelectionChanged">
                                                         <ComboBoxItem Content="Gemini 2.5 Flash" Tag="Gemini25Flash"/>
                                                         <ComboBoxItem Content="GPT-4.1 Mini" Tag="Gpt41Mini"/>
@@ -97,32 +99,34 @@
                                                     </ComboBox>
                                                 </StackPanel>
                                                 <StackPanel Grid.Column="1">
-                                                    <TextBlock Text="Custom model ID (overrides preset when set)" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                                    <TextBlock Text="Custom model ID (overrides preset when set)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                                     <TextBox x:Name="CustomModelBox" Padding="10,7" Margin="0,5,0,0" FontSize="13"
                                                              Tag="Optional override (e.g. gpt-4.1-mini)"
                                                              TextChanged="AutoSaveField_Changed" LostFocus="AutoSaveField_LostFocus"/>
                                                 </StackPanel>
                                             </Grid>
 
-                                            <TextBlock Text="API key (stored encrypted with Windows DPAPI)" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                                            <TextBlock Text="API key (encrypted by Windows)" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}"/>
                                             <PasswordBox x:Name="ApiKeyBox" Padding="10,7" Margin="0,5,0,0" FontSize="13"
                                                          PasswordChanged="ApiKeyBox_PasswordChanged" LostFocus="AutoSaveField_LostFocus"/>
                                         </StackPanel>
                                     </Border>
+                                    </Expander>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
 
+                        <Expander Header="Customize AI instructions" FontSize="14" Foreground="{DynamicResource TextPrimaryBrush}" Margin="0,0,0,18">
                         <!-- System Prompt -->
                         <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="18,16" Margin="0,0,0,18">
+                                BorderThickness="1" CornerRadius="16" Padding="22,20" Margin="0,0,0,18">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <Button Content="Reset default" Style="{StaticResource SecondaryButton}" DockPanel.Dock="Right"
-                                            Padding="10,4" FontSize="12" Click="ResetPromptBtn_Click"/>
+                                            Padding="10,4" FontSize="13" Click="ResetPromptBtn_Click"/>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="System prompt" FontSize="13.5" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Instructions for punctuation, filler removal, and self-corrections" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        <TextBlock Text="System prompt" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Instructions for punctuation, filler removal, and self-corrections" FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
                                 <TextBox x:Name="SystemPromptBox" AcceptsReturn="True" TextWrapping="Wrap" Height="108" Padding="10,8"
@@ -131,9 +135,10 @@
                             </StackPanel>
                         </Border>
 
+                        </Expander>
                         <!-- Before/After Test Playground -->
                         <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                                BorderThickness="1" CornerRadius="16" Padding="22,20">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,10">
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
@@ -146,8 +151,8 @@
                                                 Padding="12,5" MinWidth="86" Click="RunTestBtn_Click"/>
                                     </StackPanel>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Test playground" FontSize="13.5" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Preview how your current engine, prompt, snippets, and dictionary transform speech" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        <TextBlock Text="Try an example" FontSize="14" FontWeight="SemiBold"/>
+                                        <TextBlock Text="See how your words will change." FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
 
@@ -166,13 +171,13 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0">
-                                            <TextBlock Text="BEFORE (RAW)" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
-                                            <TextBlock x:Name="TestBeforeText" FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="18"/>
+                                            <TextBlock Text="What you said" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,4"/>
+                                            <TextBlock x:Name="TestBeforeText" FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" LineHeight="18"/>
                                         </StackPanel>
                                         <Border Grid.Column="1" Width="1" Background="{DynamicResource BorderSubtleBrush}" HorizontalAlignment="Center"/>
                                         <StackPanel Grid.Column="2">
-                                            <TextBlock x:Name="TestAfterLabel" Text="AFTER (FORMATTED)" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,0,4"/>
-                                            <TextBlock x:Name="TestAfterText" FontSize="12.5" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="18"/>
+                                            <TextBlock x:Name="TestAfterLabel" Text="Edited text" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" Margin="0,0,0,4"/>
+                                            <TextBlock x:Name="TestAfterText" FontSize="13" Foreground="{DynamicResource TextPrimaryBrush}" TextWrapping="Wrap" LineHeight="18"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -182,12 +187,12 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- Tab 2: App Profiles -->
-            <TabItem Header="App Profiles">
+            <!-- Tab 2: App styles -->
+            <TabItem Header="App styles">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="740" HorizontalAlignment="Left" Margin="0,16,0,24">
+                    <StackPanel Margin="0,16,0,24">
                         <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                                BorderThickness="1" CornerRadius="16" Padding="22,20">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,6">
                                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
@@ -196,10 +201,10 @@
                                         <Button Content="+ Code / IDE" Style="{StaticResource SecondaryButton}" Padding="8,3" FontSize="11.5" Margin="0,0,5,0" Tag="code" Click="AddPresetProfile_Click"/>
                                         <Button Content="+ Docs" Style="{StaticResource SecondaryButton}" Padding="8,3" FontSize="11.5" Tag="docs" Click="AddPresetProfile_Click"/>
                                     </StackPanel>
-                                    <TextBlock Text="Per-app smart profiles" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Writing style by app" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </DockPanel>
                                 <TextBlock Text="Automatically switch formatting tone based on the active Windows app (supports comma-separated process names)."
-                                           FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                                           FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
@@ -231,21 +236,21 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- Tab 3: Voice Snippets -->
-            <TabItem Header="Voice Snippets">
+            <!-- Tab 3: Saved phrases -->
+            <TabItem Header="Saved phrases">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="740" HorizontalAlignment="Left" Margin="0,16,0,24">
+                    <StackPanel Margin="0,16,0,24">
                         <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                                BorderThickness="1" CornerRadius="16" Padding="22,20">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
-                                    <TextBlock Text="Voice snippets" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Saved phrases" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                     <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="4" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
                                         <TextBlock Text="Works offline" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}"/>
                                     </Border>
                                 </StackPanel>
                                 <TextBlock Text="Say a short trigger phrase (e.g. &quot;my calendar link&quot;) to insert an exact expansion instantly — zero LLM delay."
-                                           FontSize="12.5" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
+                                           FontSize="13" Foreground="{DynamicResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,14"/>
 
                                 <Grid Margin="0,0,0,4">
                                     <Grid.ColumnDefinitions>
@@ -268,7 +273,7 @@
                                     <TextBox x:Name="NewSnippetExpansionBox" Grid.Column="1" Padding="9,6" Margin="0,0,8,0" FontSize="13"
                                              Tag="e.g. https://cal.com/you"
                                              ToolTip="Expanded text to insert"/>
-                                    <Button Grid.Column="2" Content="Add snippet" Style="{StaticResource PrimaryButton}" Click="AddSnippetBtn_Click"/>
+                                    <Button Grid.Column="2" Content="Save phrase" Style="{StaticResource PrimaryButton}" Click="AddSnippetBtn_Click"/>
                                 </Grid>
                                 <StackPanel x:Name="SnippetsListPanel"/>
                             </StackPanel>
@@ -280,16 +285,16 @@
             <!-- Tab 4: Vocabulary & Corrections -->
             <TabItem Header="Vocabulary">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
-                    <StackPanel MaxWidth="740" HorizontalAlignment="Left" Margin="0,16,0,24">
+                    <StackPanel Margin="0,16,0,24">
                         <Border Background="{DynamicResource CardBackgroundBrush}" BorderBrush="{DynamicResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="10" Padding="18,16">
+                                BorderThickness="1" CornerRadius="16" Padding="22,20">
                             <StackPanel>
                                 <DockPanel Margin="0,0,0,12">
                                     <CheckBox x:Name="LearnFromEditsCheck" Content="Auto-learn from edits" DockPanel.Dock="Right"
                                               VerticalAlignment="Center" Checked="SettingsChanged" Unchecked="SettingsChanged"/>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="Pronunciation corrections" FontSize="14" FontWeight="SemiBold"/>
-                                        <TextBlock Text="Auto-replaces misheard words offline and overrides AI Polish" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                        <TextBlock Text="These corrections work offline and take priority over AI edits." FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </DockPanel>
 
@@ -320,9 +325,9 @@
 
                                 <Border BorderBrush="{DynamicResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,14,0,0">
                                     <StackPanel>
-                                        <TextBlock Text="Boosted terms" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,3"/>
+                                        <TextBlock Text="Names and special words" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,3"/>
                                         <TextBlock Text="Names, acronyms, and jargon (comma or newline separated) shared with the formatter."
-                                                   FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
+                                                   FontSize="13" Foreground="{DynamicResource TextMutedBrush}" Margin="0,0,0,8"/>
                                         <TextBox x:Name="VocabularyBox" AcceptsReturn="True" TextWrapping="Wrap" Height="96" Padding="10,8"
                                                  Tag="Names, acronyms, or jargon (e.g. Kubernetes, GraphQL, Sout)"
                                                  FontSize="13" VerticalScrollBarVisibility="Auto"

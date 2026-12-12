@@ -216,53 +216,57 @@ public partial class App : System.Windows.Application
         };
         IsDarkTheme = dark;
 
-        var accent = accentOverride ?? _state?.GeneralSettings.AccentColor ?? AppAccentColor.Vermilion;
+        var accent = accentOverride ?? _state?.GeneralSettings.AccentColor ?? GeneralSettings.DefaultAccent;
         bool mica = micaOverride ?? _state?.GeneralSettings.EnableWindowsMica ?? true;
 
-        var (accentHex, accentHoverHex, accentSoftDark, accentSoftLight) = accent switch
+        // Keep white button labels readable and use brighter accents for dark-mode text.
+        var (action, accentHoverHex, darkInk, accentSoftDark, accentSoftLight) = accent switch
         {
-            AppAccentColor.Cobalt   => ("#2563EB", "#3B82F6", "#162133", "#EFF5FF"),
-            AppAccentColor.Forest   => ("#15803D", "#16A34A", "#132419", "#EDF9F0"),
-            AppAccentColor.Ochre    => ("#D97706", "#F59E0B", "#271E12", "#FEF7EC"),
-            AppAccentColor.Graphite => ("#71717A", "#A1A1AA", "#222224", "#F2F2F0"),
-            _                       => ("#E54D2E", "#F06042", "#271916", "#FDF1EE")
+            AppAccentColor.Cobalt    => ("#185ACB", "#124595", "#92C4FF", "#193556", "#E4F0FF"),
+            AppAccentColor.Forest    => ("#14733A", "#10582E", "#80E69C", "#193E29", "#DFF5E5"),
+            AppAccentColor.Ochre     => ("#935000", "#713E00", "#FFC478", "#46331C", "#FFF0D7"),
+            AppAccentColor.Graphite  => ("#465459", "#324043", "#DBE4E6", "#344345", "#E4EBEC"),
+            AppAccentColor.Vermilion => ("#B53820", "#932916", "#FFA694", "#482820", "#FFEAE4"),
+            _                        => ("#282822", "#48473D", "#FFDA48", "#494024", "#FFE893")
         };
 
         var res = Resources;
+        SetBrush(res, "ActionBrush", action);
+        var accentHex = dark ? darkInk : action;
         bool translucentSidebar = mica && WindowThemeHelper.IsMicaSupported;
         if (dark)
         {
-            SetBrush(res, "AppBackgroundBrush", "#121212");
-            SetBrush(res, "SidebarBackgroundBrush", translucentSidebar ? "#C8171717" : "#171717");
-            SetBrush(res, "CardBackgroundBrush", "#1C1C1B");
-            SetBrush(res, "CardHoverBrush", "#242422");
-            SetBrush(res, "InputBackgroundBrush", "#161615");
-            SetBrush(res, "PopupBackgroundBrush", "#1E1E1D");
-            SetBrush(res, "BorderSubtleBrush", "#2B2B29");
-            SetBrush(res, "TextPrimaryBrush", "#F2F2F0");
-            SetBrush(res, "TextSecondaryBrush", "#A0A09B");
-            SetBrush(res, "TextMutedBrush", "#6F6F6A");
+            SetBrush(res, "AppBackgroundBrush", "#191917");
+            SetBrush(res, "SidebarBackgroundBrush", translucentSidebar ? "#C820201D" : "#20201D");
+            SetBrush(res, "CardBackgroundBrush", "#252522");
+            SetBrush(res, "CardHoverBrush", "#33332E");
+            SetBrush(res, "InputBackgroundBrush", "#20201D");
+            SetBrush(res, "PopupBackgroundBrush", "#2C2C28");
+            SetBrush(res, "BorderSubtleBrush", "#41413B");
+            SetBrush(res, "TextPrimaryBrush", "#FBF9F1");
+            SetBrush(res, "TextSecondaryBrush", "#D9D7CF");
+            SetBrush(res, "TextMutedBrush", "#B3B2A9");
             SetBrush(res, "AccentBrush", accentHex);
             SetBrush(res, "AccentHoverBrush", accentHoverHex);
             SetBrush(res, "AccentSoftBrush", accentSoftDark);
-            SetBrush(res, "NavActiveBrush", "#222220");
+            SetBrush(res, "NavActiveBrush", accentSoftDark);
         }
         else
         {
-            SetBrush(res, "AppBackgroundBrush", "#F7F6F3");
-            SetBrush(res, "SidebarBackgroundBrush", translucentSidebar ? "#D1EFECE6" : "#EFECE6");
+            SetBrush(res, "AppBackgroundBrush", "#F8F8F4");
+            SetBrush(res, "SidebarBackgroundBrush", translucentSidebar ? "#D1FFFFFF" : "#FFFFFF");
             SetBrush(res, "CardBackgroundBrush", "#FFFFFF");
-            SetBrush(res, "CardHoverBrush", "#F2EFE9");
+            SetBrush(res, "CardHoverBrush", "#F1F0E9");
             SetBrush(res, "InputBackgroundBrush", "#FFFFFF");
             SetBrush(res, "PopupBackgroundBrush", "#FFFFFF");
-            SetBrush(res, "BorderSubtleBrush", "#E3DFD7");
-            SetBrush(res, "TextPrimaryBrush", "#141413");
-            SetBrush(res, "TextSecondaryBrush", "#5A5955");
-            SetBrush(res, "TextMutedBrush", "#8A8882");
+            SetBrush(res, "BorderSubtleBrush", "#E3E2DA");
+            SetBrush(res, "TextPrimaryBrush", "#20201D");
+            SetBrush(res, "TextSecondaryBrush", "#515149");
+            SetBrush(res, "TextMutedBrush", "#69695F");
             SetBrush(res, "AccentBrush", accentHex);
             SetBrush(res, "AccentHoverBrush", accentHoverHex);
             SetBrush(res, "AccentSoftBrush", accentSoftLight);
-            SetBrush(res, "NavActiveBrush", "#E6E2DA");
+            SetBrush(res, "NavActiveBrush", accentSoftLight);
         }
 
         foreach (Window win in Windows)
