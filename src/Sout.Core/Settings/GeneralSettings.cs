@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using System.Threading;
 using Microsoft.Win32;
 using Sout.Core.Dictation;
+using Sout.Core.Privacy;
 using Sout.Core.Shared;
 
 namespace Sout.Core.Settings;
@@ -128,6 +129,9 @@ public sealed class GeneralSettings
     // Onboarding & Internal State
     public OnboardingProgress OnboardingProgress { get; set; } = OnboardingProgress.NotStarted;
     public bool MagicFormatNudgeDismissed { get; set; } = false;
+
+    // Privacy
+    public PrivacySettings Privacy { get; set; } = new();
 }
 
 public enum MeetingAudioRetention
@@ -151,6 +155,101 @@ public sealed class MeetingSettings
     public MeetingSummaryModelChoice SummaryModel { get; set; } = MeetingSummaryModelChoice.Automatic;
     public string ApiSummaryModelId { get; set; } = "";
     public string? MarkdownExportFolder { get; set; }
+}
+
+/// <summary>An app whose dictation is never written to history or stats.</summary>
+public sealed class IncognitoAppRule
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string ProcessName { get; set; } = "";
+    public string DisplayName { get; set; } = "";
+}
+
+/// <summary>
+/// Per-app incognito rules and automatic redaction of card numbers, e-mail addresses, and
+/// phone numbers before cloud AI Polish and before history storage.
+/// </summary>
+public sealed class PrivacySettings
+{
+    public bool RedactBeforeCloud { get; set; } = true;
+    public bool RedactInHistory { get; set; } = true;
+    public bool RedactCardNumbers { get; set; } = true;
+    public bool RedactEmailAddresses { get; set; } = true;
+    public bool RedactPhoneNumbers { get; set; } = true;
+    public bool IncognitoInPrivateWindows { get; set; } = true;
+
+    public List<IncognitoAppRule> IncognitoApps { get; set; } = CreateDefaultRules();
+
+    /// <summary>Redaction kinds the user currently wants detected.</summary>
+    [JsonIgnore]
+    public RedactionTargets Targets
+    {
+        get
+        {
+            var targets = RedactionTargets.None;
+            if (RedactCardNumbers) targets |= RedactionTargets.CardNumbers;
+            if (RedactEmailAddresses) targets |= RedactionTargets.EmailAddresses;
+            if (RedactPhoneNumbers) targets |= RedactionTargets.PhoneNumbers;
+            return targets;
+        }
+    }
+
+    [JsonIgnore]
+    public RedactionTargets CloudTargets => RedactBeforeCloud ? Targets : RedactionTargets.None;
+
+    [JsonIgnore]
+    public RedactionTargets HistoryTargets => RedactInHistory ? Targets : RedactionTargets.None;
+
+    /// <summary>True when dictation into this app must never be persisted.</summary>
+    public bool IsIncognito(string? processName, string? windowTitle = null)
+        => IsExcludedApp(processName) ||
+           (IncognitoInPrivateWindows && LooksLikePrivateWindow(windowTitle));
+
+    public bool IsExcludedApp(string? processName)
+    {
+        var target = NormalizeProcessName(processName);
+        if (target.Length == 0) return false;
+        foreach (var rule in IncognitoApps)
+        {
+            if (string.IsNullOrWhiteSpace(rule.ProcessName)) continue;
+            foreach (var part in rule.ProcessName.Split(new[] { ',', ';', '|' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (NormalizeProcessName(part).Equals(target, StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool LooksLikePrivateWindow(string? title)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return false;
+        return title.Contains("incognito", StringComparison.OrdinalIgnoreCase) ||
+               title.Contains("inprivate", StringComparison.OrdinalIgnoreCase) ||
+               title.Contains("private browsing", StringComparison.OrdinalIgnoreCase) ||
+               title.Contains("private window", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeProcessName(string? raw)
+    {
+        var s = (raw ?? "").Trim();
+        if (s.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            s = s[..^4];
+        return s.Trim();
+    }
+
+    private static List<IncognitoAppRule> CreateDefaultRules()
+    {
+        string[] defaults =
+        {
+            "1Password", "Bitwarden", "LastPass", "Dashlane", "KeePass", "KeePassXC",
+            "Enpass", "NordPass", "Keeper", "RoboForm", "Proton Pass", "ProtonPass"
+        };
+        var rules = new List<IncognitoAppRule>(defaults.Length);
+        foreach (var name in defaults)
+            rules.Add(new IncognitoAppRule { ProcessName = name, DisplayName = name });
+        return rules;
+    }
 }
 
 public sealed class JsonFileStore<T> : IDisposable where T : class, new()
