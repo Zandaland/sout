@@ -1,5 +1,5 @@
 param(
-    [string]$Version = "0.1.2-beta",
+    [string]$Version = "0.1.3-beta",
     [ValidateSet("x64", "arm64", "all")]
     [string]$Runtime = "all",
     [switch]$SkipInstaller,

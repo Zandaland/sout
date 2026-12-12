@@ -98,7 +98,12 @@ public partial class FloatingIndicatorWindow : Window
     private readonly System.Windows.Controls.Border[] _waveBarControls;
     private readonly double[] _barHeights = new double[9];
     private static readonly double[] BarWeights = { 0.42, 0.62, 0.80, 0.94, 1.0, 0.94, 0.80, 0.62, 0.42 };
+    // Per-bar phase and speed offsets turn a uniform pulse into a travelling wave.
+    private static readonly double[] BarPhase = { 0.0, 0.9, 1.7, 0.4, 2.2, 1.2, 2.8, 0.7, 1.9 };
+    private static readonly double[] BarSpeed = { 0.86, 1.02, 0.94, 1.14, 1.0, 1.08, 0.90, 1.18, 0.96 };
     private volatile float _latestRms;
+    private long _lastLevelTimestamp;
+    private double _envelope;
     private double _wavePhase;
     private bool _renderHooked;
     private bool _isHovered;
@@ -127,6 +132,7 @@ public partial class FloatingIndicatorWindow : Window
         {
             if (_state.Phase != AppPhase.Recording) return;
             _latestRms = level;
+            _lastLevelTimestamp = Stopwatch.GetTimestamp();
         };
 
         _state.StateChanged += _stateChangedHandler;
@@ -179,6 +185,8 @@ public partial class FloatingIndicatorWindow : Window
             _lastRenderTimestamp = 0;
             CompositionTarget.Rendering -= OnCompositionRendering;
             _latestRms = 0f;
+            _envelope = 0.0;
+            _lastLevelTimestamp = 0;
             Array.Clear(_barHeights);
         }
     }
@@ -240,6 +248,17 @@ public partial class FloatingIndicatorWindow : Window
         }
     }
 
+    /// <summary>
+    /// Maps raw RMS to a 0..1 loudness with a perceptual (decibel) curve, so quiet speech at
+    /// -40 dB still moves the bars instead of sitting on the floor.
+    /// </summary>
+    private static double LoudnessOf(float rms)
+    {
+        if (rms <= 0.00025f) return 0.0;
+        double db = 20.0 * Math.Log10(rms);
+        return Math.Clamp((db + 52.0) / 40.0, 0.0, 1.0);
+    }
+
     private void OnCompositionRendering(object? sender, EventArgs e)
     {
         if (_state.Phase != AppPhase.Recording || WaveBars.Visibility != Visibility.Visible)
@@ -255,17 +274,36 @@ public partial class FloatingIndicatorWindow : Window
         _lastRenderTimestamp = now;
 
         // Frame-rate independent animation (identical feel on 60Hz, 144Hz, and 240Hz monitors)
-        _wavePhase += dt * 11.4;
-        double norm = Math.Clamp(_latestRms * 15.0, 0.08, 1.0);
-        _latestRms *= MathF.Pow(0.90f, (float)(dt * 60.0));
-        double smooth = 1.0 - Math.Exp(-dt * 20.0);
+        _wavePhase += dt * 7.5;
+
+        // Microphone RMS for speech is tiny (roughly 0.01-0.05), so a linear multiply left the
+        // bars nearly flat. Map decibels to 0..1 instead: -52 dB is room noise, -12 dB is loud.
+        double rawLevel = 0.0;
+        if (_lastLevelTimestamp > 0)
+        {
+            double age = (now - _lastLevelTimestamp) / (double)Stopwatch.Frequency;
+            if (age < 0.15) rawLevel = LoudnessOf(_latestRms);
+        }
+
+        // Fast attack so the bars snap to speech, slower release so they glide back down.
+        double slew = 1.0 - Math.Exp(-dt * (rawLevel > _envelope ? 40.0 : 7.5));
+        _envelope += (rawLevel - _envelope) * slew;
+
+        // Idle breathing keeps silence from looking frozen while still reading as "quiet".
+        double breath = 0.05 + 0.05 * (0.5 + 0.5 * Math.Sin(_wavePhase * 0.6));
 
         for (int i = 0; i < _waveBarControls.Length; i++)
         {
-            double ripple = 0.72 + 0.28 * Math.Sin(_wavePhase + i * 0.75);
-            double target = 4.0 + norm * BarWeights[i] * ripple * 16.0;
+            // Two out-of-phase sines per bar make a travelling wave rather than a pulsing block.
+            double p = _wavePhase * BarSpeed[i] + BarPhase[i];
+            double ripple = Math.Clamp(
+                0.58 + 0.36 * Math.Sin(p) + 0.24 * Math.Sin(p * 2.1 + 0.9),
+                0.12, 1.15);
+            double amp = _envelope * (0.55 + 0.45 * BarWeights[i]);
+            double target = 3.5 + amp * ripple * 19.0 + breath;
+            double smooth = 1.0 - Math.Exp(-dt * (target > _barHeights[i] ? 36.0 : 12.0));
             _barHeights[i] += (target - _barHeights[i]) * smooth;
-            _waveBarControls[i].Height = Math.Clamp(_barHeights[i], 3.5, 21.0);
+            _waveBarControls[i].Height = Math.Clamp(_barHeights[i], 3.0, 24.0);
         }
 
         var elapsed = DateTimeOffset.Now - _state.RecordingStartedAt;
@@ -280,8 +318,7 @@ public partial class FloatingIndicatorWindow : Window
         }
     }
 
-    private void OnLoaded(object sender, RoutedEventArgs e)
-    {
+    private void OnLoaded(object sender, RoutedEventArgs e)    {
         var hwnd = new WindowInteropHelper(this).Handle;
         int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
         SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW);

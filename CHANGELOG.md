@@ -4,6 +4,11 @@ All notable changes to Sout for Windows will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.3-beta] - 2026-12-12
+
+### Improved
+- **The pill's waveform now actually follows your voice.** Microphone level is mapped on a decibel curve instead of a flat linear multiply, so normal speaking volume drives most of the bar height instead of leaving it in a barely visible 2px band. Louder syllables hit fast and decay smoothly, each bar carries its own phase and speed for a travelling-wave look, and silence shows a subtle idle breath instead of a frozen row of dots.
+
 ## [0.1.2-beta] - 2026-12-12
 
 ### Added

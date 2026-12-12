@@ -50,15 +50,15 @@
 
                     <!-- Live 60fps 9-Bar Audio Waveform -->
                     <StackPanel x:Name="WaveBars" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="0,0,10,0">
-                        <Border x:Name="Bar1" Width="2.5" Height="5" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar2" Width="2.5" Height="7" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar3" Width="2.5" Height="10" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar4" Width="2.5" Height="13" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar5" Width="2.5" Height="16" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar6" Width="2.5" Height="13" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar7" Width="2.5" Height="10" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar8" Width="2.5" Height="7" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
-                        <Border x:Name="Bar9" Width="2.5" Height="5" CornerRadius="1.25" Background="{DynamicResource AccentBrush}" Margin="1.2,0"/>
+                        <Border x:Name="Bar1" Width="3" Height="5" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar2" Width="3" Height="7" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar3" Width="3" Height="10" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar4" Width="3" Height="13" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar5" Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar6" Width="3" Height="13" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar7" Width="3" Height="10" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar8" Width="3" Height="7" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
+                        <Border x:Name="Bar9" Width="3" Height="5" CornerRadius="1.5" Background="{DynamicResource AccentBrush}" Margin="1.3,0"/>
                     </StackPanel>
 
                     <TextBlock x:Name="PillText"
