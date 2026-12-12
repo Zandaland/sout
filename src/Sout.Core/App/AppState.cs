@@ -57,7 +57,7 @@ public enum DictationDestination
 /// </summary>
 public sealed class AppState : IDisposable
 {
-    public const string AppVersion = "0.1.4-beta";
+    public const string AppVersion = "0.1.5-beta";
 
     public AppPaths Paths { get; }
     public AppLogger Logger { get; }
@@ -88,6 +88,13 @@ public sealed class AppState : IDisposable
     public MeetingSummaryWriter MeetingSummaryWriter { get; }
     public UpdateService Updates { get; } = new();
     public UpdateCheckResult? LatestUpdateCheck { get; private set; }
+
+    /// <summary>The release the user can install right now, if the last check found a newer version.</summary>
+    public UpdateReleaseInfo? PendingUpdate =>
+        LatestUpdateCheck is { IsUpdateAvailable: true } check ? check.LatestRelease : null;
+
+    public bool IsInstallingUpdate { get; private set; }
+    public double UpdateInstallProgress { get; private set; }
 
     public GeneralSettings GeneralSettings { get; private set; }
     public LlmSettings LlmSettings { get; private set; }
@@ -299,6 +306,55 @@ public sealed class AppState : IDisposable
         LatestUpdateCheck = result;
         NotifyChanged();
         return result;
+    }
+
+    /// <summary>
+    /// Downloads the pending release installer and launches it. Shared by the sidebar and
+    /// Settings so the two can never run two installers at once.
+    /// </summary>
+    public async Task<UpdateInstallResult> InstallPendingUpdateAsync(
+        IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var release = PendingUpdate;
+        if (release is null)
+            return new UpdateInstallResult(false, null, false, "No update is available.");
+        if (IsInstallingUpdate)
+            return new UpdateInstallResult(false, null, false, "An update is already downloading.");
+        if (string.IsNullOrWhiteSpace(release.InstallerDownloadUrl))
+            return new UpdateInstallResult(false, null, false,
+                $"Sout {release.VersionTag} has no installer for this PC. Open the release page to pick one.");
+
+        IsInstallingUpdate = true;
+        UpdateInstallProgress = 0;
+        NotifyChanged();
+
+        int lastPercent = -1;
+        var reporter = new Progress<double>(fraction =>
+        {
+            UpdateInstallProgress = fraction;
+            int percent = (int)(fraction * 100);
+            if (percent == lastPercent) return;
+            lastPercent = percent;
+            progress?.Report(fraction);
+            NotifyChanged();
+        });
+
+        try
+        {
+            var result = await Updates.DownloadAndLaunchInstallerAsync(
+                release, reporter, cancellationToken: cancellationToken).ConfigureAwait(true);
+            Logger.Info("Update", result.Message);
+            if (result.Succeeded)
+                progress?.Report(1.0);
+            return result;
+        }
+        finally
+        {
+            IsInstallingUpdate = false;
+            UpdateInstallProgress = 0;
+            NotifyChanged();
+        }
     }
 
     private void SyncAudioPreRoll()

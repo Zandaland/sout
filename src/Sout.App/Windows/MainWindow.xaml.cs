@@ -27,6 +27,7 @@ public partial class MainWindow : Window
     private string? _lastSidebarText;
     private string? _lastSidebarBrushKey;
     private bool _lastSidebarDownloading;
+    private string? _lastSidebarUpdateState;
 
     public MainWindow(AppState state)
     {
@@ -166,6 +167,8 @@ public partial class MainWindow : Window
     {
         if (!IsVisible) return;
 
+        RefreshSidebarUpdate();
+
         ShortcutLabel.Text = _state.GeneralSettings.Hotkeys.Dictation.DisplayString;
         string dlText = _state.ActiveDownload is { } dl
             ? $"Downloading… {dl.Fraction * 100:0}%"
@@ -202,6 +205,62 @@ public partial class MainWindow : Window
         SidebarCancelDownloadBtn.Visibility = isDownloading
             ? Visibility.Visible
             : Visibility.Collapsed;
+    }
+
+    /// <summary>Shows the install-update pill whenever a newer release is known.</summary>
+    private void RefreshSidebarUpdate()
+    {
+        var release = _state.PendingUpdate;
+        bool installing = _state.IsInstallingUpdate;
+        string state = release is null
+            ? "none"
+            : installing
+                ? $"installing:{(int)(_state.UpdateInstallProgress * 100)}"
+                : $"ready:{release.VersionTag}";
+        if (state == _lastSidebarUpdateState) return;
+        _lastSidebarUpdateState = state;
+
+        if (release is null)
+        {
+            SidebarUpdateBtn.Visibility = Visibility.Collapsed;
+            SidebarUpdateBtn.IsEnabled = true;
+            return;
+        }
+
+        SidebarUpdateBtn.Visibility = Visibility.Visible;
+        SidebarUpdateBtn.IsEnabled = !installing;
+        SidebarUpdateText.Text = installing
+            ? $"Installing… {(int)(_state.UpdateInstallProgress * 100)}%"
+            : $"Get Sout {release.VersionTag}";
+        SidebarUpdateBtn.ToolTip = installing
+            ? "Downloading the installer…"
+            : $"Download and install Sout {release.VersionTag}";
+    }
+
+    private async void SidebarUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        var release = _state.PendingUpdate;
+        if (release is null) return;
+
+        if (string.IsNullOrWhiteSpace(release.InstallerDownloadUrl))
+        {
+            if (!string.IsNullOrWhiteSpace(release.ReleaseUrl))
+            {
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(release.ReleaseUrl) { UseShellExecute = true }); }
+                catch (Exception ex) { ShowToast($"Could not open the release page: {ex.Message}"); }
+            }
+            return;
+        }
+
+        try
+        {
+            var result = await _state.InstallPendingUpdateAsync();
+            ShowToast(result.Message, durationSeconds: result.Succeeded ? 5 : 8);
+        }
+        catch (Exception ex)
+        {
+            ShowToast($"Update failed: {ex.Message}", durationSeconds: 8);
+        }
     }
 
     private void LoadMicrophones()

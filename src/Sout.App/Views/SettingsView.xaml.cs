@@ -586,7 +586,7 @@ public partial class SettingsView : UserControl
 
     private async void DownloadUpdate_Click(object sender, RoutedEventArgs e)
     {
-        var release = _state.LatestUpdateCheck?.LatestRelease;
+        var release = _state.PendingUpdate ?? _state.LatestUpdateCheck?.LatestRelease;
         if (release is null) return;
 
         if (!string.IsNullOrWhiteSpace(release.InstallerDownloadUrl))
@@ -602,7 +602,7 @@ public partial class SettingsView : UserControl
                     DownloadUpdateBtn.Content = $"Downloading {(int)(p * 100)}%";
                     UpdateStatusText.Text = $"Downloading Sout {release.VersionTag} ({(int)(p * 100)}%)…";
                 });
-                var installResult = await _state.Updates.DownloadAndLaunchInstallerAsync(release, progress);
+                var installResult = await _state.InstallPendingUpdateAsync(progress);
                 UpdateStatusText.Text = installResult.Message;
                 Toast(installResult.Message);
             }

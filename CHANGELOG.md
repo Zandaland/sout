@@ -4,6 +4,16 @@ All notable changes to Sout for Windows will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.5-beta] - 2026-12-12
+
+### Fixed
+- **Auto-update installs the right build again.** Releases ship an installer per architecture, and GitHub lists `Sout-Setup-<version>-arm64.exe` before the plain x64 one. The updater used to grab the first `.exe` it saw, so x64 PCs downloaded the ARM64 installer and Windows refused it with "This program does not support the version of Windows your computer is running." The updater now matches the installer to the architecture it is actually running on and never falls back to another one.
+- Update download progress reaches 100% and the installer starts with a clear "Setup is starting, Sout restarts when it finishes" message instead of a silent several-minute pause.
+
+### Added
+- **Update button in the sidebar**: when a newer version exists, a pill appears above the status row showing "Get Sout <version>", with live download percentage while it runs. No more digging into Settings to install. The Settings banner and the sidebar share one install path, so they cannot start two installers at once.
+- Sidebar updates still let you fall back to the release page if a release was published without an installer for your architecture.
+
 ## [0.1.4-beta] - 2026-12-12
 
 ### Improved

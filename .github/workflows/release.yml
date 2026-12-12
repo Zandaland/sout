@@ -9,7 +9,7 @@ on:
       version:
         description: "Release version (e.g. 0.1.4-beta)"
         required: true
-        default: "0.1.4-beta"
+        default: "0.1.5-beta"
 
 permissions:
   contents: write

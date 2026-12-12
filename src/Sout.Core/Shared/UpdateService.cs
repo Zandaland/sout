@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -30,6 +32,17 @@ public sealed record UpdateCheckResult(
     UpdateReleaseInfo? LatestRelease,
     string StatusMessage);
 
+/// <summary>Architecture a release asset was built for, as hinted by its file name.</summary>
+public enum UpdateAssetArchitecture
+{
+    Unknown,
+    X86,
+    X64,
+    Arm64
+}
+
+public sealed record UpdateAsset(string Name, string Url);
+
 /// <summary>
 /// Lightweight GitHub Releases update checker for Sout.
 /// </summary>
@@ -52,6 +65,73 @@ public sealed class UpdateService : IDisposable
             _http.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             _ownsHttp = true;
         }
+    }
+
+    /// <summary>Architecture this process runs as; releases ship a separate installer per architecture.</summary>
+    public static Architecture CurrentArchitecture => RuntimeInformation.ProcessArchitecture;
+
+    /// <summary>
+    /// Reads the architecture out of a release asset name such as
+    /// "Sout-Setup-0.1.4-beta-arm64.exe" or "Sout-Setup-0.1.4-beta.exe".
+    /// </summary>
+    public static UpdateAssetArchitecture DetectAssetArchitecture(string? assetName)
+    {
+        var name = (assetName ?? "").ToLowerInvariant();
+        if (name.Length == 0) return UpdateAssetArchitecture.Unknown;
+        if (name.Contains("arm64") || name.Contains("aarch64") || name.Contains("win-arm") || name.Contains("winarm"))
+            return UpdateAssetArchitecture.Arm64;
+        if (name.Contains("x64") || name.Contains("amd64") || name.Contains("x86_64") || name.Contains("win64"))
+            return UpdateAssetArchitecture.X64;
+        if (name.Contains("win32") || name.Contains("i386") || name.Contains("i686") || name.Contains("x86"))
+            return UpdateAssetArchitecture.X86;
+        return UpdateAssetArchitecture.Unknown;
+    }
+
+    public static UpdateAssetArchitecture ToAssetArchitecture(Architecture architecture) => architecture switch
+    {
+        Architecture.X86 => UpdateAssetArchitecture.X86,
+        Architecture.X64 => UpdateAssetArchitecture.X64,
+        Architecture.Arm64 => UpdateAssetArchitecture.Arm64,
+        _ => UpdateAssetArchitecture.Unknown
+    };
+
+    public static string DescribeArchitecture(Architecture architecture) => architecture switch
+    {
+        Architecture.X86 => "32-bit (x86) Windows",
+        Architecture.X64 => "64-bit (x64) Windows",
+        Architecture.Arm64 => "Windows on ARM64",
+        _ => "this PC's architecture"
+    };
+
+    /// <summary>
+    /// Picks the installer matching <paramref name="architecture"/>. GitHub lists release
+    /// assets sorted by name, so "Sout-Setup-&lt;version&gt;-arm64.exe" comes before the plain
+    /// x64 setup; taking the first .exe hands an x64 PC the ARM64 installer, which aborts
+    /// with "does not support the version of Windows your computer is running".
+    /// Assets without an architecture hint are only used when nothing matches.
+    /// </summary>
+    public static string? SelectInstallerUrl(IEnumerable<UpdateAsset> assets, UpdateAssetArchitecture architecture)
+    {
+        string? exactMatch = null;
+        string? unlabelled = null;
+
+        foreach (var asset in assets)
+        {
+            if (string.IsNullOrWhiteSpace(asset.Url)) continue;
+            if (!asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var assetArch = DetectAssetArchitecture(asset.Name);
+            if (assetArch == UpdateAssetArchitecture.Unknown)
+            {
+                unlabelled ??= asset.Url;
+                continue;
+            }
+
+            if (architecture != UpdateAssetArchitecture.Unknown && assetArch == architecture)
+                exactMatch ??= asset.Url;
+        }
+
+        return exactMatch ?? unlabelled;
     }
 
     public static bool IsNewerVersion(string currentVersion, string latestVersionTag)
@@ -137,6 +217,7 @@ public sealed class UpdateService : IDisposable
 
             string? installerUrl = null;
             string? checksumsUrl = null;
+            var assets = new List<UpdateAsset>();
             if (root.TryGetProperty("assets", out var assetsProp) && assetsProp.ValueKind == JsonValueKind.Array)
             {
                 foreach (var asset in assetsProp.EnumerateArray())
@@ -145,18 +226,17 @@ public sealed class UpdateService : IDisposable
                     var dl = asset.TryGetProperty("browser_download_url", out var dProp) ? dProp.GetString() : null;
                     if (string.IsNullOrEmpty(dl)) continue;
 
-                    if (installerUrl is null && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-                    {
-                        installerUrl = dl;
-                    }
-                    else if (checksumsUrl is null &&
-                             (name.Equals("checksums.txt", StringComparison.OrdinalIgnoreCase) ||
-                              name.Contains("sha256", StringComparison.OrdinalIgnoreCase)))
+                    assets.Add(new UpdateAsset(name, dl));
+                    if (checksumsUrl is null &&
+                        (name.Equals("checksums.txt", StringComparison.OrdinalIgnoreCase) ||
+                         name.Contains("sha256", StringComparison.OrdinalIgnoreCase)))
                     {
                         checksumsUrl = dl;
                     }
                 }
             }
+
+            installerUrl = SelectInstallerUrl(assets, ToAssetArchitecture(CurrentArchitecture));
 
             var release = new UpdateReleaseInfo(tag, htmlUrl, installerUrl, body, checksumsUrl);
             bool newer = IsNewerVersion(currentVersion, tag);
@@ -225,7 +305,8 @@ public sealed class UpdateService : IDisposable
     {
         if (string.IsNullOrWhiteSpace(release.InstallerDownloadUrl))
         {
-            return new UpdateInstallResult(false, null, false, "No Windows installer (.exe) was attached to this release.");
+            return new UpdateInstallResult(false, null, false,
+                $"No Windows installer for {DescribeArchitecture(CurrentArchitecture)} was attached to this release.");
         }
 
         string fileName = "Sout-Setup.exe";
@@ -314,8 +395,8 @@ public sealed class UpdateService : IDisposable
                 destPath,
                 verified,
                 verified
-                    ? "Verified installer SHA-256 and launched updater."
-                    : "Downloaded and launched updater.");
+                    ? "Update downloaded and verified. Setup is starting — Sout restarts when it finishes."
+                    : "Update downloaded. Setup is starting — Sout restarts when it finishes.");
         }
         catch (OperationCanceledException)
         {
