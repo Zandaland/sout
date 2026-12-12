@@ -1271,6 +1271,11 @@ public sealed class MeetingSummaryWriter
         _llm = llm;
     }
 
+    /// <summary>Max transcript chars per LLM call; longer meetings are chunked (map-reduce).</summary>
+    public const int MaxTranscriptCharsPerCall = 48_000;
+    /// <summary>Summary model override (API model id); empty = use AI Polish settings as-is.</summary>
+    public string? SummaryModelOverride { get; set; }
+
     public async Task<(string Title, string Summary)> SummarizeAsync(
         MeetingRecord record,
         IReadOnlyList<MeetingSegment> segments,
@@ -1286,25 +1291,72 @@ public sealed class MeetingSummaryWriter
             return (record.Title, "");
         }
 
-        var systemPrompt =
-            "You are a precise meeting summarizer. Return ONLY markdown.\n" +
-            "First line must be: Title: <short descriptive title, max 8 words>\n" +
-            "Followed by a blank line and the summary following this template:\n" +
-            template.Instructions;
+        var settings = CloneWithSummaryModel(llmSettings);
 
-        var userSb = new StringBuilder();
-        if (!string.IsNullOrWhiteSpace(notes))
+        var chunks = ChunkTranscript(transcript, MaxTranscriptCharsPerCall);
+        string bodyText;
+        if (chunks.Count == 1)
         {
-            userSb.AppendLine("USER NOTES:");
-            userSb.AppendLine(notes.Trim());
-            userSb.AppendLine();
-        }
-        userSb.AppendLine("TRANSCRIPT:");
-        // Trim very long transcripts for local models if needed
-        userSb.AppendLine(transcript.Length > 48000 ? transcript[..48000] : transcript);
+            var systemPrompt =
+                "You are a precise meeting summarizer. Return ONLY markdown.\n" +
+                "First line must be: Title: <short descriptive title, max 8 words>\n" +
+                "Followed by a blank line and the summary following this template:\n" +
+                template.Instructions;
 
-        var raw = await _llm.CompleteRawAsync(systemPrompt, userSb.ToString(), llmSettings, preferLocal: true, maxTokens: 1200, cancellationToken: cancellationToken);
-        var cleaned = MagicFormatOutputPolicy.Sanitize(raw);
+            var userSb = new StringBuilder();
+            if (!string.IsNullOrWhiteSpace(notes))
+            {
+                userSb.AppendLine("USER NOTES:");
+                userSb.AppendLine(notes.Trim());
+                userSb.AppendLine();
+            }
+            userSb.AppendLine("TRANSCRIPT:");
+            userSb.AppendLine(chunks[0]);
+
+            bodyText = await _llm.CompleteRawAsync(systemPrompt, userSb.ToString(), settings, preferLocal: true, maxTokens: 1200, cancellationToken: cancellationToken);
+        }
+        else
+        {
+            // Map: distill each chunk, preserving decisions/action items/dates verbatim-ish.
+            var distillates = new List<string>(chunks.Count);
+            for (int i = 0; i < chunks.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var mapSystem =
+                    "You distill one part of a meeting transcript into dense notes. Return ONLY markdown bullets.\n" +
+                    "Preserve every decision, action item (owner + task + due date), date, number, and open question exactly. Drop filler and small talk.";
+                var mapUser = $"PART {i + 1} OF {chunks.Count}:\n" + chunks[i];
+                var mapRaw = await _llm.CompleteRawAsync(mapSystem, mapUser, settings, preferLocal: true, maxTokens: 1200, cancellationToken: cancellationToken);
+                distillates.Add(MagicFormatOutputPolicy.Sanitize(mapRaw).Trim());
+            }
+
+            // Reduce: summarize the distilled notes (re-chunk if still oversized).
+            var combined = string.Join("\n\n", distillates);
+            var reduceChunks = ChunkTranscript(combined, MaxTranscriptCharsPerCall);
+            string reduceInput = reduceChunks.Count == 1
+                ? combined
+                : string.Join("\n\n[new part]\n\n", reduceChunks);
+
+            var systemPrompt =
+                "You are a precise meeting summarizer. Return ONLY markdown.\n" +
+                "First line must be: Title: <short descriptive title, max 8 words>\n" +
+                "Followed by a blank line and the summary following this template:\n" +
+                template.Instructions;
+
+            var userSb = new StringBuilder();
+            if (!string.IsNullOrWhiteSpace(notes))
+            {
+                userSb.AppendLine("USER NOTES:");
+                userSb.AppendLine(notes.Trim());
+                userSb.AppendLine();
+            }
+            userSb.AppendLine("DISTILLED NOTES (derived from the full transcript):");
+            userSb.AppendLine(reduceInput);
+
+            bodyText = await _llm.CompleteRawAsync(systemPrompt, userSb.ToString(), settings, preferLocal: true, maxTokens: 1200, cancellationToken: cancellationToken);
+        }
+
+        var cleaned = MagicFormatOutputPolicy.Sanitize(bodyText);
 
         string generatedTitle = record.Title;
         string body = cleaned;
@@ -1318,6 +1370,72 @@ public sealed class MeetingSummaryWriter
         }
 
         return (generatedTitle, body);
+    }
+
+    private LlmSettings CloneWithSummaryModel(LlmSettings source)
+    {
+        var clone = new LlmSettings
+        {
+            Enabled = source.Enabled,
+            Provider = source.Provider,
+            EndpointUrl = source.EndpointUrl,
+            ModelPreset = source.ModelPreset,
+            CustomModelId = source.CustomModelId,
+            TimeoutSeconds = source.TimeoutSeconds,
+            CustomLlamaServerPath = source.CustomLlamaServerPath,
+            LocalKeepAliveSeconds = source.LocalKeepAliveSeconds,
+            ApiSystemPrompt = source.ApiSystemPrompt,
+            LocalGemmaPrompt = source.LocalGemmaPrompt,
+            AppPrompts = source.AppPrompts,
+            KeywordsRaw = source.KeywordsRaw,
+            AutoLearnedKeywordsRaw = source.AutoLearnedKeywordsRaw,
+            LearnFromEditsEnabled = source.LearnFromEditsEnabled,
+            VoiceSnippets = source.VoiceSnippets,
+            PronunciationDictionary = source.PronunciationDictionary
+        };
+        if (!string.IsNullOrWhiteSpace(SummaryModelOverride))
+        {
+            // Force the API path with the override model (Local Gemma ignores model ids).
+            clone.Provider = MagicFormatProvider.OpenAiCompatible;
+            clone.CustomModelId = SummaryModelOverride.Trim();
+            clone.ModelPreset = LlmModelPreset.Custom;
+        }
+        return clone;
+    }
+
+    /// <summary>Splits on turn boundaries so no chunk ends mid-sentence where avoidable.</summary>
+    public static List<string> ChunkTranscript(string transcript, int maxChars)
+    {
+        var chunks = new List<string>();
+        if (string.IsNullOrEmpty(transcript)) return chunks;
+        if (transcript.Length <= maxChars)
+        {
+            chunks.Add(transcript);
+            return chunks;
+        }
+
+        var sb = new StringBuilder();
+        foreach (var line in transcript.Split('\n'))
+        {
+            if (line.Length == 0) continue;
+            if (sb.Length + line.Length + 1 > maxChars && sb.Length > 0)
+            {
+                chunks.Add(sb.ToString().TrimEnd());
+                sb.Clear();
+            }
+            // A single turn longer than the budget is hard-split.
+            if (line.Length > maxChars)
+            {
+                if (sb.Length > 0) { chunks.Add(sb.ToString().TrimEnd()); sb.Clear(); }
+                for (int i = 0; i < line.Length; i += maxChars)
+                    chunks.Add(line.Substring(i, Math.Min(maxChars, line.Length - i)));
+                continue;
+            }
+            if (sb.Length > 0) sb.Append('\n');
+            sb.Append(line);
+        }
+        if (sb.Length > 0) chunks.Add(sb.ToString().TrimEnd());
+        return chunks;
     }
 }
 

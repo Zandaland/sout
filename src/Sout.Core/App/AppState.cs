@@ -166,6 +166,7 @@ public sealed class AppState : IDisposable
         LlmSettings = LlmSettingsStore.Load();
         MeetingSettings = MeetingSettingsStore.Load();
         PromptFileStore.SyncFromSettings(LlmSettings);
+        // SummaryModelOverride is applied when MeetingSummaryWriter is constructed below.
 
         History = new HistoryStore(Paths.HistoryPath);
         Stats = new DictationStatsStore(Paths.StatsPath);
@@ -193,7 +194,10 @@ public sealed class AppState : IDisposable
         Sounds = sounds ?? new WindowsSoundFeedbackService();
 
         LocalLlmModels = new LocalLlmModelManager(Paths, Logger);
-        LlamaServer = new LlamaServerHost(Logger);
+        LlamaServer = new LlamaServerHost(Logger)
+        {
+            IdleShutdownTimeout = SaturateKeepAlive(LlmSettings.LocalKeepAliveSeconds)
+        };
         MagicFormat = new MagicFormatCoordinator(new ChatCompletionClient(), LocalLlmModels, LlamaServer, Vault, Logger);
 
         MeetingStore = new MeetingStore(Paths.MeetingsDirectory);
@@ -206,7 +210,13 @@ public sealed class AppState : IDisposable
             LiveMeetingSegmentAdded?.Invoke(seg);
             NotifyChanged();
         };
-        MeetingSummaryWriter = new MeetingSummaryWriter(MagicFormat);
+        MeetingSummaryWriter = new MeetingSummaryWriter(MagicFormat)
+        {
+            SummaryModelOverride = MeetingSettings.SummaryModel == MeetingSummaryModelChoice.ApiEndpoint &&
+                                   !string.IsNullOrWhiteSpace(MeetingSettings.ApiSummaryModelId)
+                ? MeetingSettings.ApiSummaryModelId.Trim()
+                : null
+        };
 
         AudioCapture.LevelUpdated += lvl => AudioLevelChanged?.Invoke(lvl);
         MeetingRecorder.LevelsUpdated += (y, t) => MeetingLevelsChanged?.Invoke(y, t);
@@ -224,18 +234,21 @@ public sealed class AppState : IDisposable
 
     public void StartHotkeys() => Hotkeys.Start();
 
-    public Task BootstrapAsync(CancellationToken cancellationToken = default)
+    public async Task BootstrapAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var preferred = AsrModelCatalog.FindById(GeneralSettings.SelectedAsrModelId) ?? AsrModelCatalog.Default;
         var candidates = new List<AsrModelEntry> { preferred };
         candidates.AddRange(AsrModelCatalog.Entries.Where(e => e.Id != preferred.Id));
 
-        var installed = candidates.Where(Models.IsInstalled).ToList();
+        // Probing ~30 model folders hits the disk; keep it off the UI thread so the
+        // first window frame is not delayed behind it.
+        var installed = await Task.Run(() => candidates.Where(Models.IsInstalled).ToList(), cancellationToken)
+            .ConfigureAwait(true);
         if (installed.Count == 0)
         {
             SetPhase(AppPhase.NeedsModel);
-            return Task.CompletedTask;
+            return;
         }
 
         // Lazy-load ASR weights on first dictation instead of pinning ~1 GB at startup.
@@ -248,18 +261,24 @@ public sealed class AppState : IDisposable
 
         IsModelUnloadedForIdle = Transcription.LoadedModel is null;
         SetPhase(AppPhase.Ready);
+        await Task.Run(SweepMeetingAudioRetention, cancellationToken).ConfigureAwait(true);
         SyncAudioPreRoll();
         if (GeneralSettings.AutomaticallyChecksForUpdates && !string.IsNullOrWhiteSpace(GeneralSettings.UpdateRepoSlug))
         {
             _ = CheckForUpdatesAsync();
         }
         Logger.Info("Bootstrap", $"Shell ready with lazy model {chosen.Id} (loaded={Transcription.LoadedModel is not null}).");
-        return Task.CompletedTask;
     }
+
+    /// <summary>Local Gemma keep-alive: clamp to a sane range, 0 means "keep running".</summary>
+    public static TimeSpan SaturateKeepAlive(int seconds) =>
+        seconds <= 0 ? TimeSpan.Zero : TimeSpan.FromSeconds(Math.Clamp(seconds, 1, 86_400));
 
     public async Task<UpdateCheckResult> CheckForUpdatesAsync(CancellationToken cancellationToken = default)
     {
-        var result = await Updates.CheckForUpdatesAsync(AppVersion, GeneralSettings.UpdateRepoSlug, cancellationToken);
+        var result = await Updates.CheckForUpdatesAsync(AppVersion, GeneralSettings.UpdateRepoSlug,
+            includePrereleases: GeneralSettings.UpdateChannel == Sout.Core.Settings.UpdateChannel.Tip,
+            cancellationToken: cancellationToken);
         LatestUpdateCheck = result;
         NotifyChanged();
         return result;
@@ -516,6 +535,7 @@ public sealed class AppState : IDisposable
 
     public void SaveLlmSettings()
     {
+        LlamaServer.IdleShutdownTimeout = SaturateKeepAlive(LlmSettings.LocalKeepAliveSeconds);
         LlmSettingsStore.SaveDebounced(LlmSettings);
         PromptFileStore.SyncFromSettings(LlmSettings);
         Transcription.SetHotwords(LlmSettings.AllVocabularyTerms());
@@ -525,7 +545,111 @@ public sealed class AppState : IDisposable
     public void SaveMeetingSettings()
     {
         MeetingSettingsStore.SaveDebounced(MeetingSettings);
+        MeetingSummaryWriter.SummaryModelOverride =
+            MeetingSettings.SummaryModel == MeetingSummaryModelChoice.ApiEndpoint &&
+            !string.IsNullOrWhiteSpace(MeetingSettings.ApiSummaryModelId)
+                ? MeetingSettings.ApiSummaryModelId.Trim()
+                : null;
         NotifyChanged();
+    }
+
+    /// <summary>Delete wav audio past the retention window for already-finished meetings.</summary>
+    public void SweepMeetingAudioRetention()
+    {
+        try
+        {
+            foreach (var record in MeetingStore.ListRecords())
+                MeetingStore.ApplyAudioRetention(record, MeetingSettings.AudioRetention);
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn("Meetings", $"Audio retention sweep failed: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// Loads <paramref name="modelId"/> if it is installed and not already loaded.
+    /// Returns false (keeping the current model) when the requested model is unavailable,
+    /// so callers can fall back gracefully. Call <see cref="RestoreDictationModelAsync"/>
+    /// afterwards to switch back to the dictation model.
+    /// Must be called with dictation idle (not recording/transcribing).
+    /// </summary>
+    public async Task<bool> EnsureMeetingModelLoadedAsync(string? modelId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(modelId)) return false;
+        if (Transcription.LoadedModel is { } loaded &&
+            string.Equals(loaded.Id, modelId, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        var entry = AsrModelCatalog.FindById(modelId);
+        if (entry is null || !Models.IsInstalled(entry))
+        {
+            Logger.Warn("Meetings", $"Meeting transcript model '{modelId}' is not installed; using dictation model.");
+            return false;
+        }
+
+        await _modelOpLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (Transcription.LoadedModel is not null &&
+                string.Equals(Transcription.LoadedModel.Id, modelId, StringComparison.OrdinalIgnoreCase))
+                return true;
+            if (Transcription.LoadedModel?.Id == GeneralSettings.SelectedAsrModelId &&
+                string.Equals(modelId, GeneralSettings.SelectedAsrModelId, StringComparison.OrdinalIgnoreCase))
+                return true;
+            var path = Models.ResolveModelPath(entry) ?? Models.GetModelDirectory(entry);
+            Logger.Info("ModelLifecycle", $"Loading meeting model {entry.Id}...");
+            await Transcription.LoadModelAsync(entry, path, cancellationToken).ConfigureAwait(false);
+            IsModelUnloadedForIdle = false;
+            NotifyChanged();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Logger.Error("ModelLifecycle", $"Failed loading meeting model {modelId}", ex);
+            return false;
+        }
+        finally
+        {
+            _modelOpLock.Release();
+        }
+    }
+
+    /// <summary>
+    /// Reloads the dictation model when a meeting-specific model is still loaded,
+    /// so dictation does not silently keep running on the larger meeting model.
+    /// </summary>
+    public async Task RestoreDictationModelAsync(CancellationToken cancellationToken = default)
+    {
+        var selectedId = GeneralSettings.SelectedAsrModelId;
+        if (string.IsNullOrWhiteSpace(selectedId)) return;
+        if (Transcription.LoadedModel is { } current &&
+            string.Equals(current.Id, selectedId, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        var entry = AsrModelCatalog.FindById(selectedId);
+        if (entry is null || !Models.IsInstalled(entry)) return;
+
+        await _modelOpLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (Transcription.LoadedModel is { } loaded &&
+                string.Equals(loaded.Id, selectedId, StringComparison.OrdinalIgnoreCase))
+                return;
+            var path = Models.ResolveModelPath(entry) ?? Models.GetModelDirectory(entry);
+            Logger.Info("ModelLifecycle", $"Restoring dictation model {entry.Id}...");
+            await Transcription.LoadModelAsync(entry, path, cancellationToken).ConfigureAwait(false);
+            IsModelUnloadedForIdle = false;
+            NotifyChanged();
+        }
+        catch (Exception ex)
+        {
+            Logger.Warn("ModelLifecycle", $"Could not restore dictation model: {ex.Message}");
+        }
+        finally
+        {
+            _modelOpLock.Release();
+        }
     }
 
     public void RequestOpenPage(string page) => OpenPageRequested?.Invoke(page);
@@ -989,6 +1113,11 @@ public sealed class AppState : IDisposable
         }
         AudioDucker.Restore();
         MeetingRecorder.MuteMicForDictation = false;
+        if (samples.Length >= WasapiAudioCaptureService.MaxCaptureSamples)
+        {
+            ShowTransientNotice("Recording hit the 10-minute cap — only the last 10 minutes were transcribed. Release and re-dictate in parts for long notes.", isError: true, durationMs: 4200);
+            Logger.Warn("Dictation", $"Capture reached the {WasapiAudioCaptureService.MaxCaptureSamples / WasapiAudioCaptureService.TargetSampleRate}s cap; earliest audio was dropped.");
+        }
         var durationSeconds = Math.Max(0.1, (DateTimeOffset.Now - _recordingStartedAt).TotalSeconds);
 
         try
@@ -1226,6 +1355,8 @@ public sealed class AppState : IDisposable
 
     public IReadOnlyList<string> LearnVocabularyFromEdit(string originalText, string editedText)
     {
+        if (!LlmSettings.LearnFromEditsEnabled)
+            return Array.Empty<string>();
         if (string.IsNullOrWhiteSpace(originalText) || string.IsNullOrWhiteSpace(editedText))
             return Array.Empty<string>();
 
@@ -1341,6 +1472,14 @@ public sealed class AppState : IDisposable
 
         try
         {
+            var meetingModelId = MeetingSettings.TranscriptModelId;
+            bool useMeetingModel = false;
+            if (!string.IsNullOrWhiteSpace(meetingModelId))
+            {
+                await EnsureMeetingModelLoadedAsync(meetingModelId, cancellationToken);
+                useMeetingModel = Transcription.LoadedModel is { } loaded &&
+                                  string.Equals(loaded.Id, meetingModelId, StringComparison.OrdinalIgnoreCase);
+            }
             if (Transcription.LoadedModel is null)
             {
                 await EnsureSelectedModelLoadedAsync(cancellationToken);
@@ -1355,9 +1494,13 @@ public sealed class AppState : IDisposable
                 return record;
             }
 
-            var segments = liveSegments.Count > 0
-                ? liveSegments
-                : await MeetingTranscriber.TranscribeMeetingAsync(record, null, cancellationToken);
+            // A dedicated meeting model re-transcribes the saved audio for accuracy;
+            // otherwise reuse live segments and only re-run when nothing was captured live.
+            var segments = useMeetingModel
+                ? await MeetingTranscriber.TranscribeMeetingAsync(record, null, cancellationToken)
+                : liveSegments.Count > 0
+                    ? liveSegments
+                    : await MeetingTranscriber.TranscribeMeetingAsync(record, null, cancellationToken);
             if (segments.Count == 0 && string.IsNullOrWhiteSpace(MeetingStore.LoadNotes(record.Id)))
             {
                 record.Status = MeetingStatus.NoSpeech;
@@ -1390,6 +1533,11 @@ public sealed class AppState : IDisposable
             NotifyChanged();
             return record;
         }
+        finally
+        {
+            // Restore with an independent token: cleanup must not be cancelled halfway.
+            await RestoreDictationModelAsync(CancellationToken.None);
+        }
     }
 
     public async Task<MeetingRecord> TranscribeExternalMediaFileAsync(
@@ -1400,6 +1548,10 @@ public sealed class AppState : IDisposable
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
             throw new FileNotFoundException("Audio or video file not found.", filePath);
 
+        if (!string.IsNullOrWhiteSpace(MeetingSettings.TranscriptModelId))
+        {
+            await EnsureMeetingModelLoadedAsync(MeetingSettings.TranscriptModelId, cancellationToken);
+        }
         if (Transcription.LoadedModel is null)
         {
             await EnsureSelectedModelLoadedAsync(cancellationToken);
@@ -1457,6 +1609,11 @@ public sealed class AppState : IDisposable
             MeetingStore.SaveRecord(record);
             NotifyChanged();
             return record;
+        }
+        finally
+        {
+            // Restore with an independent token: cleanup must not be cancelled halfway.
+            await RestoreDictationModelAsync(CancellationToken.None);
         }
     }
 

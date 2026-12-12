@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Sout.App.Services;
 using Sout.App.Windows;
 using Sout.Core.App;
 using Sout.Core.Dictation;
@@ -49,6 +50,9 @@ public partial class SettingsView : UserControl
         LivePreviewCheck.IsChecked = g.LiveTranscriptionPreviewEnabled;
         FollowActiveMonitorCheck.IsChecked = g.FollowActiveMonitor;
         HideIdleCheck.IsChecked = g.HideFloatingIndicatorWhenIdle;
+        ClickThroughIdleCheck.IsChecked = g.ClickThroughPillWhenIdle;
+        HideFullscreenCheck.IsChecked = g.HidePillInFullscreenApps;
+        ShowsMeetingTimeCheck.IsChecked = g.ShowsMeetingTime;
         SoundFeedbackCheck.IsChecked = g.SoundFeedbackEnabled;
         WindowsMicaCheck.IsChecked = g.EnableWindowsMica;
         LaunchAtLoginCheck.IsChecked = _state.LaunchAtLogin.IsEnabled();
@@ -56,6 +60,12 @@ public partial class SettingsView : UserControl
         MinimizeOnCloseCheck.IsChecked = g.MinimizeToTrayOnClose;
         CliAccessCheck.IsChecked = g.CommandLineAccessEnabled;
         AutoUpdateCheck.IsChecked = g.AutomaticallyChecksForUpdates;
+        SelectComboByTag(UpdateChannelCombo, g.UpdateChannel.ToString(), fallbackIndex: 0);
+        var ms = _state.MeetingSettings;
+        RefreshMeetingTranscriptModelCombo(ms.TranscriptModelId);
+        SelectComboByTag(MeetingSummaryModelCombo, ms.SummaryModel.ToString(), fallbackIndex: 0);
+        MeetingSummaryModelBox.Text = ms.ApiSummaryModelId ?? "";
+        SelectComboByTag(MeetingRetentionCombo, ms.AudioRetention.ToString(), fallbackIndex: 1);
         UpdateRepoBox.Text = g.UpdateRepoSlug ?? "";
         RenderUpdateStatus();
 
@@ -186,6 +196,9 @@ public partial class SettingsView : UserControl
         g.LiveTranscriptionPreviewEnabled = LivePreviewCheck.IsChecked == true;
         g.FollowActiveMonitor = FollowActiveMonitorCheck.IsChecked == true;
         g.HideFloatingIndicatorWhenIdle = HideIdleCheck.IsChecked == true;
+        g.ClickThroughPillWhenIdle = ClickThroughIdleCheck.IsChecked == true;
+        g.HidePillInFullscreenApps = HideFullscreenCheck.IsChecked == true;
+        g.ShowsMeetingTime = ShowsMeetingTimeCheck.IsChecked == true;
         g.SoundFeedbackEnabled = SoundFeedbackCheck.IsChecked == true;
         g.StartMinimizedToTray = StartMinimizedCheck.IsChecked == true;
         g.MinimizeToTrayOnClose = MinimizeOnCloseCheck.IsChecked == true;
@@ -361,6 +374,86 @@ public partial class SettingsView : UserControl
         else
         {
             UpdateBanner.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void UpdateChannelCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (UpdateChannelCombo.SelectedItem is ComboBoxItem item &&
+            Enum.TryParse<UpdateChannel>(item.Tag?.ToString(), out var channel))
+        {
+            _state.GeneralSettings.UpdateChannel = channel;
+            _state.SaveGeneralSettings();
+        }
+    }
+
+    private void RefreshMeetingTranscriptModelCombo(string? selectedId)
+    {
+        MeetingTranscriptModelCombo.Items.Clear();
+        MeetingTranscriptModelCombo.Items.Add(new ComboBoxItem { Content = "Same as dictation", Tag = "" });
+        foreach (var entry in Sout.Core.SpeechModels.AsrModelCatalog.Entries)
+        {
+            bool installed = _state.Models.IsInstalled(entry);
+            MeetingTranscriptModelCombo.Items.Add(new ComboBoxItem
+            {
+                Content = installed ? entry.DisplayName : $"{entry.DisplayName} (not downloaded)",
+                Tag = entry.Id,
+                IsEnabled = installed
+            });
+        }
+        if (!string.IsNullOrWhiteSpace(selectedId))
+            SelectComboByTag(MeetingTranscriptModelCombo, selectedId, fallbackIndex: 0);
+        else
+            MeetingTranscriptModelCombo.SelectedIndex = 0;
+    }
+
+    private void MeetingTranscriptModelCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (MeetingTranscriptModelCombo.SelectedItem is ComboBoxItem item)
+        {
+            var id = item.Tag?.ToString();
+            _state.MeetingSettings.TranscriptModelId = string.IsNullOrWhiteSpace(id) ? null : id;
+            _state.SaveMeetingSettings();
+        }
+    }
+
+    private void ClearMeetingTranscriptModel_Click(object sender, RoutedEventArgs e)
+    {
+        _state.MeetingSettings.TranscriptModelId = null;
+        _state.SaveMeetingSettings();
+        RefreshMeetingTranscriptModelCombo(null);
+    }
+
+    private void MeetingSummaryModelCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (MeetingSummaryModelCombo.SelectedItem is ComboBoxItem item &&
+            Enum.TryParse<MeetingSummaryModelChoice>(item.Tag?.ToString(), out var choice))
+        {
+            _state.MeetingSettings.SummaryModel = choice;
+            _state.SaveMeetingSettings();
+        }
+    }
+
+    private void MeetingSummaryModelBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        _state.MeetingSettings.ApiSummaryModelId = MeetingSummaryModelBox.Text.Trim();
+        _state.SaveMeetingSettings();
+    }
+
+    private void MeetingRetentionCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading) return;
+        if (MeetingRetentionCombo.SelectedItem is ComboBoxItem item &&
+            Enum.TryParse<MeetingAudioRetention>(item.Tag?.ToString(), out var retention))
+        {
+            _state.MeetingSettings.AudioRetention = retention;
+            _state.SaveMeetingSettings();
+            // Apply the new window immediately instead of waiting for the next startup.
+            _state.SweepMeetingAudioRetention();
         }
     }
 
@@ -609,6 +702,6 @@ public partial class SettingsView : UserControl
     private void ShowOnboarding_Click(object sender, RoutedEventArgs e)
     {
         var w = new OnboardingWindow(_state, () => { });
-        w.Show();
+        WindowThemeHelper.ShowWithoutFlash(w);
     }
 }

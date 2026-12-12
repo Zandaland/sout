@@ -76,7 +76,6 @@ public sealed class GeneralSettings
     // Audio & VAD
     public string? PreferredInputDeviceId { get; set; }
     public string? PreferredInputDeviceName { get; set; }
-    public bool EchoCancellationEnabled { get; set; } = false;
     public bool SoundFeedbackEnabled { get; set; } = true;
     public VadSensitivity VadSensitivity { get; set; } = VadSensitivity.Balanced;
     public bool AutoDuckSystemAudio { get; set; } = false;
@@ -131,13 +130,6 @@ public sealed class GeneralSettings
     public bool MagicFormatNudgeDismissed { get; set; } = false;
 }
 
-public enum MeetingCallStartAction
-{
-    Ask,
-    RecordAutomatically,
-    DoNothing
-}
-
 public enum MeetingAudioRetention
 {
     UntilTranscript,
@@ -153,8 +145,6 @@ public enum MeetingSummaryModelChoice
 
 public sealed class MeetingSettings
 {
-    public MeetingCallStartAction CallStartAction { get; set; } = MeetingCallStartAction.Ask;
-    public List<string> NeverAskAppNames { get; set; } = new();
     public string TemplateId { get; set; } = "general";
     public string? TranscriptModelId { get; set; } = null; // null = same as dictation
     public MeetingAudioRetention AudioRetention { get; set; } = MeetingAudioRetention.SevenDays;

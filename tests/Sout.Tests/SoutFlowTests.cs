@@ -1296,6 +1296,85 @@ public sealed class SoutFlowTests : IDisposable
         }
     }
 
+    [Fact]
+    public void AppState_SaturateKeepAlive_ClampsAndTreatsZeroAsForever()
+    {
+        Assert.Equal(TimeSpan.Zero, AppState.SaturateKeepAlive(0));
+        Assert.Equal(TimeSpan.Zero, AppState.SaturateKeepAlive(-15));
+        Assert.Equal(TimeSpan.FromSeconds(1), AppState.SaturateKeepAlive(1));
+        Assert.Equal(TimeSpan.FromSeconds(600), AppState.SaturateKeepAlive(600));
+        Assert.Equal(TimeSpan.FromDays(1), AppState.SaturateKeepAlive(999_999));
+    }
+
+    [Fact]
+    public void AppState_LearnVocabularyFromEdit_RespectsSetting()
+    {
+        using var state = new AppState(
+            paths: _paths,
+            vault: new InMemoryCredentialVault(),
+            audioCapture: new FakeAudioCapture(),
+            transcription: new FakeTranscription("test"),
+            hotkeys: new FakeHotkeys(),
+            textInsertion: new FakeTextInsertion(),
+            sounds: new FakeSounds());
+
+        state.LlmSettings.LearnFromEditsEnabled = false;
+        var blocked = state.LearnVocabularyFromEdit("I use sowt daily.", "I use Sout daily.");
+        Assert.Empty(blocked);
+        Assert.DoesNotContain("Sout", state.LlmSettings.AllVocabularyTerms());
+
+        state.LlmSettings.LearnFromEditsEnabled = true;
+        var learned = state.LearnVocabularyFromEdit("I use sowt daily.", "I use Sout daily.");
+        Assert.Contains("Sout", learned);
+        Assert.Contains("Sout", state.LlmSettings.AllVocabularyTerms());
+    }
+
+    [Fact]
+    public void MeetingSummaryWriter_ChunkTranscript_SplitsOnTurnsAndHardSplitsOversizeTurns()
+    {
+        var transcript = string.Join("\n", Enumerable.Range(0, 200)
+            .Select(i => $"Speaker {i % 2}: this is turn {i} with a few words of content"));
+
+        var chunks = MeetingSummaryWriter.ChunkTranscript(transcript, 500);
+        Assert.True(chunks.Count > 1);
+        Assert.All(chunks, c => Assert.True(c.Length <= 500, $"chunk too large: {c.Length}"));
+        Assert.Equal(200, chunks.Sum(c => c.Split('\n').Length));
+
+        var oversizeTurn = new string('x', 1200);
+        var hardChunks = MeetingSummaryWriter.ChunkTranscript(oversizeTurn, 500);
+        Assert.Equal(3, hardChunks.Count);
+        Assert.All(hardChunks, c => Assert.True(c.Length <= 500));
+
+        Assert.Empty(MeetingSummaryWriter.ChunkTranscript("", 500));
+        Assert.Single(MeetingSummaryWriter.ChunkTranscript("short", 500));
+    }
+
+    [Fact]
+    public async Task UpdateService_TipChannelReadsNewestNonDraftFromReleaseList()
+    {
+        var listJson =
+            "[{\"draft\":true,\"tag_name\":\"v9.9.9\",\"html_url\":\"https://example.test/draft\",\"assets\":[]}," +
+            "{\"tag_name\":\"v1.4.0-beta.1\",\"html_url\":\"https://example.test/tip\"," +
+            "\"assets\":[{\"name\":\"Sout-Setup-1.4.0-beta.1.exe\",\"browser_download_url\":\"https://example.test/tip/Sout-Setup.exe\"}]}]";
+        var stableJson =
+            "{\"tag_name\":\"v1.2.0\",\"html_url\":\"https://example.test/stable\",\"assets\":[]}";
+
+        var map = new Dictionary<string, byte[]>
+        {
+            ["https://api.github.com/repos/test/sout/releases?per_page=10"] = System.Text.Encoding.UTF8.GetBytes(listJson),
+            ["https://api.github.com/repos/test/sout/releases/latest"] = System.Text.Encoding.UTF8.GetBytes(stableJson)
+        };
+        using var handler = new MapHttpHandler(map);
+        using var svc = new UpdateService(new System.Net.Http.HttpClient(handler));
+
+        var tip = await svc.CheckForUpdatesAsync("1.3.0", "test/sout", includePrereleases: true);
+        Assert.True(tip.IsUpdateAvailable);
+        Assert.Equal("v1.4.0-beta.1", tip.LatestRelease?.VersionTag);
+
+        var stable = await svc.CheckForUpdatesAsync("1.1.0", "test/sout");
+        Assert.Equal("v1.2.0", stable.LatestRelease?.VersionTag);
+    }
+
     private sealed class MapHttpHandler : System.Net.Http.HttpMessageHandler
     {
         private readonly Dictionary<string, byte[]> _map;
